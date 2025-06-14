@@ -9,16 +9,422 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never
+      branches: {
+        Row: {
+          address: string
+          branch_id: string
+          city: string
+          contact_email: string
+          contact_person: string
+          contact_phone: string
+          created_at: string | null
+          id: string
+          manager_id: string | null
+          name: string
+          pincode: string
+          state: string
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          address: string
+          branch_id: string
+          city: string
+          contact_email: string
+          contact_person: string
+          contact_phone: string
+          created_at?: string | null
+          id?: string
+          manager_id?: string | null
+          name: string
+          pincode: string
+          state: string
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          address?: string
+          branch_id?: string
+          city?: string
+          contact_email?: string
+          contact_person?: string
+          contact_phone?: string
+          created_at?: string | null
+          id?: string
+          manager_id?: string | null
+          name?: string
+          pincode?: string
+          state?: string
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branches_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      buses: {
+        Row: {
+          assigned_routes: string[] | null
+          branch_id: string | null
+          bus_id: string
+          capacity: number
+          created_at: string | null
+          driver_name: string
+          driver_phone: string
+          id: string
+          last_maintenance: string | null
+          maintenance_status: string
+          next_maintenance: string | null
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_routes?: string[] | null
+          branch_id?: string | null
+          bus_id: string
+          capacity: number
+          created_at?: string | null
+          driver_name: string
+          driver_phone: string
+          id?: string
+          last_maintenance?: string | null
+          maintenance_status?: string
+          next_maintenance?: string | null
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_routes?: string[] | null
+          branch_id?: string | null
+          bus_id?: string
+          capacity?: number
+          created_at?: string | null
+          driver_name?: string
+          driver_phone?: string
+          id?: string
+          last_maintenance?: string | null
+          maintenance_status?: string
+          next_maintenance?: string | null
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buses_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount: number
+          created_at: string | null
+          description: string | null
+          id: string
+          payment_date: string
+          payment_method: string
+          route_fee: number
+          route_id: string | null
+          status: string
+          student_id: string
+          student_name: string
+          transaction_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          payment_date: string
+          payment_method: string
+          route_fee?: number
+          route_id?: string | null
+          status?: string
+          student_id: string
+          student_name: string
+          transaction_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          payment_date?: string
+          payment_method?: string
+          route_fee?: number
+          route_id?: string | null
+          status?: string
+          student_id?: string
+          student_name?: string
+          transaction_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string | null
+          email: string
+          full_name: string
+          id: string
+          phone: string | null
+          role: Database["public"]["Enums"]["user_role"]
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email: string
+          full_name: string
+          id: string
+          phone?: string | null
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string
+          full_name?: string
+          id?: string
+          phone?: string | null
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      route_changes: {
+        Row: {
+          change_date: string
+          created_at: string | null
+          effective_month: string
+          from_fee: number
+          from_route_id: string | null
+          from_route_name: string | null
+          id: string
+          reason: string | null
+          student_id: string
+          to_fee: number
+          to_route_id: string | null
+          to_route_name: string | null
+        }
+        Insert: {
+          change_date: string
+          created_at?: string | null
+          effective_month: string
+          from_fee?: number
+          from_route_id?: string | null
+          from_route_name?: string | null
+          id?: string
+          reason?: string | null
+          student_id: string
+          to_fee?: number
+          to_route_id?: string | null
+          to_route_name?: string | null
+        }
+        Update: {
+          change_date?: string
+          created_at?: string | null
+          effective_month?: string
+          from_fee?: number
+          from_route_id?: string | null
+          from_route_name?: string | null
+          id?: string
+          reason?: string | null
+          student_id?: string
+          to_fee?: number
+          to_route_id?: string | null
+          to_route_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "route_changes_from_route_id_fkey"
+            columns: ["from_route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "route_changes_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "route_changes_to_route_id_fkey"
+            columns: ["to_route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      routes: {
+        Row: {
+          branch_id: string | null
+          created_at: string | null
+          distance: number | null
+          end_point: string
+          id: string
+          intermediate_stops: string[] | null
+          monthly_fee: number
+          name: string
+          route_id: string
+          start_point: string
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          branch_id?: string | null
+          created_at?: string | null
+          distance?: number | null
+          end_point: string
+          id?: string
+          intermediate_stops?: string[] | null
+          monthly_fee: number
+          name: string
+          route_id: string
+          start_point: string
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          branch_id?: string | null
+          created_at?: string | null
+          distance?: number | null
+          end_point?: string
+          id?: string
+          intermediate_stops?: string[] | null
+          monthly_fee?: number
+          name?: string
+          route_id?: string
+          start_point?: string
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routes_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      students: {
+        Row: {
+          address: string
+          assigned_route_id: string | null
+          branch_id: string | null
+          created_at: string | null
+          email: string
+          emergency_contact: Json
+          full_name: string
+          id: string
+          pending_balance: number
+          phone: string
+          route_fee: number
+          status: string
+          student_id: string
+          total_paid: number
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          address: string
+          assigned_route_id?: string | null
+          branch_id?: string | null
+          created_at?: string | null
+          email: string
+          emergency_contact: Json
+          full_name: string
+          id?: string
+          pending_balance?: number
+          phone: string
+          route_fee?: number
+          status?: string
+          student_id: string
+          total_paid?: number
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          address?: string
+          assigned_route_id?: string | null
+          branch_id?: string | null
+          created_at?: string | null
+          email?: string
+          emergency_contact?: Json
+          full_name?: string
+          id?: string
+          pending_balance?: number
+          phone?: string
+          route_fee?: number
+          status?: string
+          student_id?: string
+          total_paid?: number
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "students_assigned_route_id_fkey"
+            columns: ["assigned_route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "students_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "students_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_user_role: {
+        Args: { user_id: string }
+        Returns: Database["public"]["Enums"]["user_role"]
+      }
     }
     Enums: {
-      [_ in never]: never
+      user_role: "admin" | "branch_manager" | "parent_student"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -133,6 +539,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      user_role: ["admin", "branch_manager", "parent_student"],
+    },
   },
 } as const
