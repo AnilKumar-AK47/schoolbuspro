@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { 
@@ -8,7 +7,7 @@ import {
   MapPin, 
   CreditCard, 
   FileText,
-  Search
+  Building2
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -39,6 +38,12 @@ const Sidebar: React.FC = () => {
       name: 'Buses',
       href: '/buses',
       icon: Bus,
+      roles: ['admin']
+    },
+    {
+      name: 'Branches',
+      href: '/branches',
+      icon: Building2,
       roles: ['admin']
     },
     {

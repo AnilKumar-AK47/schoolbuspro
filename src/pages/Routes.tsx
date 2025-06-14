@@ -238,6 +238,8 @@ const Routes: React.FC = () => {
         data={filteredRoutes}
         columns={columns}
         emptyMessage="No routes found"
+        downloadFilename="routes"
+        showDownload={true}
         pageSize={25}
       />
 

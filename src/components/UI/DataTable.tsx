@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/pagination";
 import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import DownloadButton from './DownloadButton';
 
 interface Column<T> {
   key: keyof T | string;
@@ -37,6 +38,8 @@ interface DataTableProps<T> {
   onRowClick?: (row: T, index: number) => void;
   pageSize?: number;
   showPagination?: boolean;
+  downloadFilename?: string;
+  showDownload?: boolean;
 }
 
 function DataTable<T extends Record<string, any>>({
@@ -48,6 +51,8 @@ function DataTable<T extends Record<string, any>>({
   onRowClick,
   pageSize = 50,
   showPagination = true,
+  downloadFilename = 'data',
+  showDownload = true,
 }: DataTableProps<T>) {
   const [currentPage, setCurrentPage] = useState(1);
   const [sortConfig, setSortConfig] = useState<{
@@ -159,6 +164,22 @@ function DataTable<T extends Record<string, any>>({
 
   return (
     <div className={cn("bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden", className)}>
+      {/* Table Header with Download Button */}
+      {showDownload && (
+        <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
+          <div className="flex justify-between items-center">
+            <div className="text-sm text-gray-600">
+              <span className="font-medium">{data.length}</span> total records
+            </div>
+            <DownloadButton 
+              data={data} 
+              filename={downloadFilename}
+              headers={columns.filter(col => col.key !== 'actions').map(col => col.key as string)}
+            />
+          </div>
+        </div>
+      )}
+
       <div className="overflow-x-auto">
         <Table>
           <TableHeader className="bg-gradient-to-r from-gray-50 to-gray-100">

@@ -243,6 +243,8 @@ const Branches: React.FC = () => {
         data={filteredBranches}
         columns={columns}
         emptyMessage="No branches found"
+        downloadFilename="branches"
+        showDownload={true}
         pageSize={25}
       />
 

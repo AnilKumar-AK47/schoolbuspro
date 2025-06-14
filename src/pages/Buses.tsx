@@ -288,6 +288,8 @@ const Buses: React.FC = () => {
         data={filteredBuses}
         columns={columns}
         emptyMessage="No buses found"
+        downloadFilename="buses"
+        showDownload={true}
         pageSize={25}
       />
 

@@ -265,6 +265,8 @@ const Students: React.FC = () => {
         data={filteredStudents}
         columns={columns}
         emptyMessage="No students found"
+        downloadFilename="students"
+        showDownload={true}
         pageSize={25}
       />
 
