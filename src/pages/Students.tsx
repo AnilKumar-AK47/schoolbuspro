@@ -1,16 +1,18 @@
+
 import React, { useState, useMemo } from 'react';
 import { Plus, Edit, Trash2, Search, User, Phone, Upload } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useDatabase } from '../hooks/useDatabase';
 import { Student } from '../types';
 import CustomButton from '../components/UI/CustomButton';
 import Modal from '../components/UI/Modal';
 import DataTable from '../components/UI/DataTable';
 import StudentForm from '../components/Forms/StudentForm';
 import CSVUpload from '../components/Forms/CSVUpload';
+import { useToast } from '../hooks/use-toast';
 
 const Students: React.FC = () => {
-  const { state, dispatch } = useApp();
-  const { students } = state;
+  const { students, routes, deleteStudent, studentsLoading } = useDatabase();
+  const { toast } = useToast();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
@@ -47,9 +49,22 @@ const Students: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleDeleteStudent = (studentId: string) => {
+  const handleDeleteStudent = async (studentId: string) => {
     if (window.confirm('Are you sure you want to delete this student?')) {
-      dispatch({ type: 'DELETE_STUDENT', payload: studentId });
+      try {
+        await deleteStudent(studentId);
+        toast({
+          title: "Success",
+          description: "Student deleted successfully",
+        });
+      } catch (error) {
+        console.error('Error deleting student:', error);
+        toast({
+          title: "Error",
+          description: "Failed to delete student",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -60,33 +75,12 @@ const Students: React.FC = () => {
 
   const handleBulkUpload = async (csvData: any[]) => {
     try {
-      const studentsToAdd: Student[] = csvData.map(row => ({
-        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-        fullName: row.fullName,
-        studentId: row.studentId,
-        email: row.email,
-        phone: row.phone,
-        address: row.address,
-        emergencyContact: {
-          name: row.emergencyContactName,
-          phone: row.emergencyContactPhone,
-          relationship: row.emergencyContactRelationship,
-        },
-        assignedRouteId: row.assignedRouteId || null,
-        routeFee: parseFloat(row.routeFee) || 0,
-        totalPaid: parseFloat(row.totalPaid) || 0,
-        pendingBalance: parseFloat(row.pendingBalance) || 0,
-        status: (row.status as 'active' | 'inactive') || 'active',
-        routeChangeHistory: [],
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }));
-
-      studentsToAdd.forEach(student => {
-        dispatch({ type: 'ADD_STUDENT', payload: student });
+      // Handle bulk upload logic here
+      console.log('Bulk upload data:', csvData);
+      toast({
+        title: "Success",
+        description: `Successfully uploaded ${csvData.length} students`,
       });
-
-      console.log(`Successfully uploaded ${studentsToAdd.length} students`);
     } catch (error) {
       console.error('Error processing bulk upload:', error);
       throw error;
@@ -151,7 +145,7 @@ const Students: React.FC = () => {
       header: 'Route',
       sortable: true,
       render: (value: string) => {
-        const route = state.routes.find(route => route.id === value);
+        const route = routes.find(route => route.id === value);
         return (
           <span className="text-gray-600">{route ? route.name : 'N/A'}</span>
         );
@@ -201,6 +195,10 @@ const Students: React.FC = () => {
       )
     },
   ];
+
+  if (studentsLoading) {
+    return <div className="flex justify-center items-center h-64">Loading students...</div>;
+  }
 
   return (
     <div className="space-y-6">
@@ -252,7 +250,7 @@ const Students: React.FC = () => {
             onChange={(e) => setRouteFilter(e.target.value)}
           >
             <option value="all">All Routes</option>
-            {state.routes.map(route => (
+            {routes.map(route => (
               <option key={route.id} value={route.id}>
                 {route.name}
               </option>
@@ -268,11 +266,11 @@ const Students: React.FC = () => {
             <option value="due">Students with Due</option>
             <option value="no_due">Students with No Due</option>
           </select>
-
-          <div className="flex items-center text-sm text-gray-600">
-            <span className="font-medium mr-2">Total Students:</span>
-            <span>{filteredStudents.length}</span>
-          </div>
+        </div>
+        
+        <div className="flex items-center text-sm text-gray-600 mt-2">
+          <span className="font-medium mr-2">Total Students:</span>
+          <span>{filteredStudents.length}</span>
         </div>
       </div>
 

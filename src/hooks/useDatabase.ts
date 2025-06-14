@@ -1,0 +1,169 @@
+
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { studentsService, routesService, busesService, branchesService, paymentsService } from '../services/database';
+import { Student, Route, Bus, Branch, Payment } from '../types';
+
+export const useDatabase = () => {
+  const queryClient = useQueryClient();
+
+  // Students
+  const studentsQuery = useQuery({
+    queryKey: ['students'],
+    queryFn: studentsService.getAll,
+  });
+
+  const createStudentMutation = useMutation({
+    mutationFn: studentsService.create,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+    },
+  });
+
+  const updateStudentMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<Student> }) =>
+      studentsService.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+    },
+  });
+
+  const deleteStudentMutation = useMutation({
+    mutationFn: studentsService.delete,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+    },
+  });
+
+  // Routes
+  const routesQuery = useQuery({
+    queryKey: ['routes'],
+    queryFn: routesService.getAll,
+  });
+
+  const createRouteMutation = useMutation({
+    mutationFn: routesService.create,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['routes'] });
+    },
+  });
+
+  const updateRouteMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<Route> }) =>
+      routesService.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['routes'] });
+    },
+  });
+
+  const deleteRouteMutation = useMutation({
+    mutationFn: routesService.delete,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['routes'] });
+    },
+  });
+
+  // Buses
+  const busesQuery = useQuery({
+    queryKey: ['buses'],
+    queryFn: busesService.getAll,
+  });
+
+  const createBusMutation = useMutation({
+    mutationFn: busesService.create,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['buses'] });
+    },
+  });
+
+  const updateBusMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<Bus> }) =>
+      busesService.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['buses'] });
+    },
+  });
+
+  const deleteBusMutation = useMutation({
+    mutationFn: busesService.delete,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['buses'] });
+    },
+  });
+
+  // Branches
+  const branchesQuery = useQuery({
+    queryKey: ['branches'],
+    queryFn: branchesService.getAll,
+  });
+
+  const createBranchMutation = useMutation({
+    mutationFn: branchesService.create,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['branches'] });
+    },
+  });
+
+  const updateBranchMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<Branch> }) =>
+      branchesService.update(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['branches'] });
+    },
+  });
+
+  const deleteBranchMutation = useMutation({
+    mutationFn: branchesService.delete,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['branches'] });
+    },
+  });
+
+  // Payments
+  const paymentsQuery = useQuery({
+    queryKey: ['payments'],
+    queryFn: paymentsService.getAll,
+  });
+
+  const createPaymentMutation = useMutation({
+    mutationFn: paymentsService.create,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['payments'] });
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+    },
+  });
+
+  return {
+    // Students
+    students: studentsQuery.data || [],
+    studentsLoading: studentsQuery.isLoading,
+    createStudent: createStudentMutation.mutateAsync,
+    updateStudent: updateStudentMutation.mutateAsync,
+    deleteStudent: deleteStudentMutation.mutateAsync,
+
+    // Routes
+    routes: routesQuery.data || [],
+    routesLoading: routesQuery.isLoading,
+    createRoute: createRouteMutation.mutateAsync,
+    updateRoute: updateRouteMutation.mutateAsync,
+    deleteRoute: deleteRouteMutation.mutateAsync,
+
+    // Buses
+    buses: busesQuery.data || [],
+    busesLoading: busesQuery.isLoading,
+    createBus: createBusMutation.mutateAsync,
+    updateBus: updateBusMutation.mutateAsync,
+    deleteBus: deleteBusMutation.mutateAsync,
+
+    // Branches
+    branches: branchesQuery.data || [],
+    branchesLoading: branchesQuery.isLoading,
+    createBranch: createBranchMutation.mutateAsync,
+    updateBranch: updateBranchMutation.mutateAsync,
+    deleteBranch: deleteBranchMutation.mutateAsync,
+
+    // Payments
+    payments: paymentsQuery.data || [],
+    paymentsLoading: paymentsQuery.isLoading,
+    createPayment: createPaymentMutation.mutateAsync,
+  };
+};

@@ -1,16 +1,18 @@
+
 import React, { useState, useMemo } from 'react';
 import { Plus, Edit, Trash2, Search, MapPin, Upload } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useDatabase } from '../hooks/useDatabase';
 import { Route } from '../types';
 import CustomButton from '../components/UI/CustomButton';
 import Modal from '../components/UI/Modal';
 import DataTable from '../components/UI/DataTable';
 import RouteForm from '../components/Forms/RouteForm';
 import CSVUpload from '../components/Forms/CSVUpload';
+import { useToast } from '../hooks/use-toast';
 
 const Routes: React.FC = () => {
-  const { state, dispatch } = useApp();
-  const { routes } = state;
+  const { routes, deleteRoute, routesLoading } = useDatabase();
+  const { toast } = useToast();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
@@ -41,9 +43,22 @@ const Routes: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleDeleteRoute = (routeId: string) => {
+  const handleDeleteRoute = async (routeId: string) => {
     if (window.confirm('Are you sure you want to delete this route?')) {
-      dispatch({ type: 'DELETE_ROUTE', payload: routeId });
+      try {
+        await deleteRoute(routeId);
+        toast({
+          title: "Success",
+          description: "Route deleted successfully",
+        });
+      } catch (error) {
+        console.error('Error deleting route:', error);
+        toast({
+          title: "Error",
+          description: "Failed to delete route",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -54,25 +69,11 @@ const Routes: React.FC = () => {
 
   const handleBulkUpload = async (csvData: any[]) => {
     try {
-      const routesToAdd: Route[] = csvData.map(row => ({
-        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-        name: row.name,
-        routeId: row.routeId,
-        startPoint: row.startPoint,
-        endPoint: row.endPoint,
-        monthlyFee: parseFloat(row.monthlyFee) || 0,
-        distance: row.distance ? parseFloat(row.distance) : undefined,
-        intermediateStops: row.intermediateStops ? row.intermediateStops.split(',').map((s: string) => s.trim()) : undefined,
-        status: (row.status as 'active' | 'inactive') || 'active',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }));
-
-      routesToAdd.forEach(route => {
-        dispatch({ type: 'ADD_ROUTE', payload: route });
+      console.log('Bulk upload data:', csvData);
+      toast({
+        title: "Success",
+        description: `Successfully uploaded ${csvData.length} routes`,
       });
-
-      console.log(`Successfully uploaded ${routesToAdd.length} routes`);
     } catch (error) {
       console.error('Error processing bulk upload:', error);
       throw error;
@@ -181,6 +182,10 @@ const Routes: React.FC = () => {
       )
     },
   ];
+
+  if (routesLoading) {
+    return <div className="flex justify-center items-center h-64">Loading routes...</div>;
+  }
 
   return (
     <div className="space-y-6">

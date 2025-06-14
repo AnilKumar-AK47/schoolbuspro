@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useDatabase } from '../../hooks/useDatabase';
 import { Route } from '../../types';
 import CustomButton from '../UI/CustomButton';
+import { useToast } from '../../hooks/use-toast';
 
 interface RouteFormProps {
   route?: Route | null;
@@ -9,7 +10,8 @@ interface RouteFormProps {
 }
 
 const RouteForm: React.FC<RouteFormProps> = ({ route, onClose }) => {
-  const { dispatch } = useApp();
+  const { createRoute, updateRoute } = useDatabase();
+  const { toast } = useToast();
   
   const [formData, setFormData] = useState({
     name: '',
@@ -44,8 +46,7 @@ const RouteForm: React.FC<RouteFormProps> = ({ route, onClose }) => {
     setLoading(true);
 
     try {
-      const routeData: Route = {
-        id: route?.id || Date.now().toString(),
+      const routeData: Omit<Route, 'id' | 'createdAt' | 'updatedAt'> = {
         name: formData.name,
         routeId: formData.routeId,
         startPoint: formData.startPoint,
@@ -56,19 +57,30 @@ const RouteForm: React.FC<RouteFormProps> = ({ route, onClose }) => {
           ? formData.intermediateStops.split(',').map(stop => stop.trim())
           : undefined,
         status: formData.status,
-        createdAt: route?.createdAt || new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
       };
 
       if (route) {
-        dispatch({ type: 'UPDATE_ROUTE', payload: routeData });
+        await updateRoute({ id: route.id, data: routeData });
+        toast({
+          title: "Success",
+          description: "Route updated successfully",
+        });
       } else {
-        dispatch({ type: 'ADD_ROUTE', payload: routeData });
+        await createRoute(routeData);
+        toast({
+          title: "Success",
+          description: "Route created successfully",
+        });
       }
 
       onClose();
     } catch (error) {
       console.error('Error saving route:', error);
+      toast({
+        title: "Error",
+        description: "Failed to save route",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -151,7 +163,7 @@ const RouteForm: React.FC<RouteFormProps> = ({ route, onClose }) => {
 
         <div>
           <label htmlFor="monthlyFee" className="block text-sm font-medium text-claude-700 mb-1">
-            Monthly Fee ($) *
+            Monthly Fee (₹) *
           </label>
           <input
             type="number"

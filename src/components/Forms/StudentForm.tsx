@@ -1,7 +1,9 @@
+
 import React, { useState, useEffect } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useDatabase } from '../../hooks/useDatabase';
 import { Student } from '../../types';
 import CustomButton from '../UI/CustomButton';
+import { useToast } from '../../hooks/use-toast';
 
 interface StudentFormProps {
   student?: Student | null;
@@ -9,8 +11,8 @@ interface StudentFormProps {
 }
 
 const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
-  const { state, dispatch, changeStudentRoute } = useApp();
-  const { routes } = state;
+  const { routes, createStudent, updateStudent } = useDatabase();
+  const { toast } = useToast();
   
   const [formData, setFormData] = useState({
     fullName: '',
@@ -52,13 +54,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
       const selectedRoute = routes.find(r => r.id === formData.assignedRouteId);
       const routeFee = selectedRoute ? selectedRoute.monthlyFee : 0;
 
-      if (student && student.assignedRouteId !== formData.assignedRouteId) {
-        // Handle route change
-        changeStudentRoute(student.id, formData.assignedRouteId || null, 'Route updated via form');
-      }
-
-      const studentData: Student = {
-        id: student?.id || Date.now().toString(),
+      const studentData = {
         fullName: formData.fullName,
         studentId: formData.studentId,
         email: formData.email,
@@ -75,19 +71,30 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         pendingBalance: student?.pendingBalance || routeFee,
         status: formData.status,
         routeChangeHistory: student?.routeChangeHistory || [],
-        createdAt: student?.createdAt || new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
       };
 
       if (student) {
-        dispatch({ type: 'UPDATE_STUDENT', payload: studentData });
+        await updateStudent({ id: student.id, data: studentData });
+        toast({
+          title: "Success",
+          description: "Student updated successfully",
+        });
       } else {
-        dispatch({ type: 'ADD_STUDENT', payload: studentData });
+        await createStudent(studentData);
+        toast({
+          title: "Success",
+          description: "Student created successfully",
+        });
       }
 
       onClose();
     } catch (error) {
       console.error('Error saving student:', error);
+      toast({
+        title: "Error",
+        description: "Failed to save student",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
@@ -250,7 +257,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
             <option value="">No Route Assigned</option>
             {routes.filter(route => route.status === 'active').map(route => (
               <option key={route.id} value={route.id}>
-                {route.name} - ${route.monthlyFee}/month
+                {route.name} - ₹{route.monthlyFee}/month
               </option>
             ))}
           </select>
@@ -276,7 +283,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
       {formData.assignedRouteId && (
         <div className="bg-primary-50 border border-primary-200 rounded-lg p-4">
           <p className="text-sm text-primary-800">
-            <strong>Route Fee:</strong> ${routes.find(r => r.id === formData.assignedRouteId)?.monthlyFee || 0}/month
+            <strong>Route Fee:</strong> ₹{routes.find(r => r.id === formData.assignedRouteId)?.monthlyFee || 0}/month
           </p>
         </div>
       )}
