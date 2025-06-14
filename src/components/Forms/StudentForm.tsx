@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useDatabase } from '../../hooks/useDatabase';
 import { Student } from '../../types';
@@ -74,6 +73,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         totalPaid: student?.totalPaid || 0,
         pendingBalance: student?.pendingBalance || routeFee,
         status: formData.status,
+        routeChangeHistory: student?.routeChangeHistory || [],
       };
 
       if (student) {

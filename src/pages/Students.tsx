@@ -1,12 +1,13 @@
 
 import React, { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, Upload } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, Upload, CreditCard } from 'lucide-react';
 import { useDatabase } from '../hooks/useDatabase';
 import { Student } from '../types';
 import CustomButton from '../components/UI/CustomButton';
 import Modal from '../components/UI/Modal';
 import DataTable from '../components/UI/DataTable';
 import StudentForm from '../components/Forms/StudentForm';
+import PaymentForm from '../components/Forms/PaymentForm';
 import CSVUpload from '../components/Forms/CSVUpload';
 import { useToast } from '../hooks/use-toast';
 
@@ -15,8 +16,10 @@ const Students: React.FC = () => {
   const { toast } = useToast();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+  const [selectedStudentForPayment, setSelectedStudentForPayment] = useState<Student | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [routeFilter, setRouteFilter] = useState<string>('all');
@@ -50,6 +53,11 @@ const Students: React.FC = () => {
     setIsModalOpen(true);
   };
 
+  const handleRecordPayment = (student: Student) => {
+    setSelectedStudentForPayment(student);
+    setIsPaymentModalOpen(true);
+  };
+
   const handleDeleteStudent = async (studentId: string) => {
     if (window.confirm('Are you sure you want to delete this student?')) {
       try {
@@ -72,6 +80,11 @@ const Students: React.FC = () => {
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setEditingStudent(null);
+  };
+
+  const handleClosePaymentModal = () => {
+    setIsPaymentModalOpen(false);
+    setSelectedStudentForPayment(null);
   };
 
   const handleBulkUpload = async (csvData: any[]) => {
@@ -186,6 +199,15 @@ const Students: React.FC = () => {
           <CustomButton
             variant="ghost"
             size="sm"
+            onClick={() => handleRecordPayment(student)}
+            className="text-green-600 hover:text-green-700 hover:bg-green-50"
+            title="Record Payment"
+          >
+            <CreditCard className="h-4 w-4" />
+          </CustomButton>
+          <CustomButton
+            variant="ghost"
+            size="sm"
             onClick={() => handleEditStudent(student)}
           >
             <Edit className="h-4 w-4" />
@@ -227,7 +249,6 @@ const Students: React.FC = () => {
         </div>
       </div>
 
-      {/* Filters */}
       <div className="bg-white rounded-lg border border-gray-200 p-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="relative">
@@ -273,7 +294,6 @@ const Students: React.FC = () => {
         </div>
       </div>
 
-      {/* Students Table */}
       <DataTable
         data={filteredStudents}
         columns={columns}
@@ -283,7 +303,6 @@ const Students: React.FC = () => {
         pageSize={25}
       />
 
-      {/* Add/Edit Student Modal */}
       <Modal
         isOpen={isModalOpen}
         onClose={handleCloseModal}
@@ -296,7 +315,18 @@ const Students: React.FC = () => {
         />
       </Modal>
 
-      {/* Bulk Upload Modal */}
+      <Modal
+        isOpen={isPaymentModalOpen}
+        onClose={handleClosePaymentModal}
+        title="Record Payment"
+        size="lg"
+      >
+        <PaymentForm
+          preSelectedStudent={selectedStudentForPayment}
+          onClose={handleClosePaymentModal}
+        />
+      </Modal>
+
       <Modal
         isOpen={isBulkUploadOpen}
         onClose={() => setIsBulkUploadOpen(false)}

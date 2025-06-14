@@ -1,7 +1,6 @@
-
 import React, { useState, useMemo } from 'react';
 import { Plus, Search, Filter, Eye, CreditCard, Calendar, User } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useDatabase } from '../hooks/useDatabase';
 import { Payment } from '../types';
 import CustomButton from '../components/UI/CustomButton';
 import { Button } from '../components/ui/button';
@@ -10,14 +9,17 @@ import DataTable from '../components/UI/DataTable';
 import PaymentForm from '../components/Forms/PaymentForm';
 
 const Payments: React.FC = () => {
-  const { state } = useApp();
-  const { payments, students, routes } = state;
+  const { payments, students, routes, paymentsLoading } = useDatabase();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<string>('all');
+
+  if (paymentsLoading) {
+    return <div className="flex justify-center items-center h-64">Loading payments...</div>;
+  }
 
   const filteredPayments = useMemo(() => {
     let filtered = payments;

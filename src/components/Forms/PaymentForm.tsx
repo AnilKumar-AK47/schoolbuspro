@@ -1,8 +1,8 @@
-
 import React, { useState, useEffect } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useDatabase } from '../../hooks/useDatabase';
 import { Payment, Student } from '../../types';
 import CustomButton from '../UI/CustomButton';
+import { useToast } from '../../hooks/use-toast';
 
 interface PaymentFormProps {
   preSelectedStudent?: Student | null;
@@ -10,8 +10,8 @@ interface PaymentFormProps {
 }
 
 const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }) => {
-  const { state, dispatch, updateStudentBalance } = useApp();
-  const { students, routes } = state;
+  const { students, routes, createPayment } = useDatabase();
+  const { toast } = useToast();
   
   const [formData, setFormData] = useState({
     studentId: preSelectedStudent?.id || '',
@@ -38,14 +38,17 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
     try {
       const selectedStudent = students.find(s => s.id === formData.studentId);
       if (!selectedStudent) {
-        alert('Please select a student');
+        toast({
+          title: "Error",
+          description: "Please select a student",
+          variant: "destructive",
+        });
         return;
       }
 
       const route = routes.find(r => r.id === selectedStudent.assignedRouteId);
 
-      const payment: Payment = {
-        id: Date.now().toString(),
+      const payment: Omit<Payment, 'id' | 'createdAt'> = {
         transactionId: `TXN${Date.now()}`,
         studentId: formData.studentId,
         studentName: selectedStudent.fullName,
@@ -56,15 +59,23 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
         routeFee: route?.monthlyFee || 0,
         status: 'completed',
         description: formData.description || 'Payment recorded by admin',
-        createdAt: new Date().toISOString(),
       };
 
-      dispatch({ type: 'ADD_PAYMENT', payload: payment });
-      updateStudentBalance(formData.studentId, formData.amount);
+      await createPayment(payment);
+
+      toast({
+        title: "Success",
+        description: "Payment recorded successfully",
+      });
 
       onClose();
     } catch (error) {
       console.error('Error recording payment:', error);
+      toast({
+        title: "Error",
+        description: "Failed to record payment",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
