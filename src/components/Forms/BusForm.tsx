@@ -10,7 +10,7 @@ interface BusFormProps {
 
 const BusForm: React.FC<BusFormProps> = ({ bus, onClose }) => {
   const { state, dispatch } = useApp();
-  const { routes } = state;
+  const { routes, branches } = state;
   
   const [formData, setFormData] = useState({
     busId: '',
@@ -18,6 +18,7 @@ const BusForm: React.FC<BusFormProps> = ({ bus, onClose }) => {
     driverPhone: '',
     capacity: 0,
     assignedRoutes: [] as string[],
+    branchId: '' as string,
     maintenanceStatus: 'good' as 'good' | 'needs_service' | 'in_service',
     lastMaintenance: '',
     nextMaintenance: '',
@@ -34,6 +35,7 @@ const BusForm: React.FC<BusFormProps> = ({ bus, onClose }) => {
         driverPhone: bus.driverPhone,
         capacity: bus.capacity,
         assignedRoutes: bus.assignedRoutes,
+        branchId: bus.branchId || '',
         maintenanceStatus: bus.maintenanceStatus,
         lastMaintenance: bus.lastMaintenance ? bus.lastMaintenance.split('T')[0] : '',
         nextMaintenance: bus.nextMaintenance ? bus.nextMaintenance.split('T')[0] : '',
@@ -54,6 +56,7 @@ const BusForm: React.FC<BusFormProps> = ({ bus, onClose }) => {
         driverPhone: formData.driverPhone,
         capacity: formData.capacity,
         assignedRoutes: formData.assignedRoutes,
+        branchId: formData.branchId || null,
         maintenanceStatus: formData.maintenanceStatus,
         lastMaintenance: formData.lastMaintenance ? `${formData.lastMaintenance}T00:00:00Z` : undefined,
         nextMaintenance: formData.nextMaintenance ? `${formData.nextMaintenance}T00:00:00Z` : undefined,
@@ -159,6 +162,26 @@ const BusForm: React.FC<BusFormProps> = ({ bus, onClose }) => {
             onChange={handleChange}
             placeholder="Enter driver phone"
           />
+        </div>
+
+        <div>
+          <label htmlFor="branchId" className="block text-sm font-medium text-claude-700 mb-1">
+            Branch
+          </label>
+          <select
+            id="branchId"
+            name="branchId"
+            className="input-field"
+            value={formData.branchId}
+            onChange={handleChange}
+          >
+            <option value="">Select Branch</option>
+            {branches.filter(branch => branch.status === 'active').map(branch => (
+              <option key={branch.id} value={branch.id}>
+                {branch.name} ({branch.branchId})
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, User, Phone, Upload } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, User, Phone, Upload, Building } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Bus } from '../types';
 import CustomButton from '../components/UI/CustomButton';
@@ -10,7 +10,7 @@ import CSVUpload from '../components/Forms/CSVUpload';
 
 const Buses: React.FC = () => {
   const { state, dispatch } = useApp();
-  const { buses } = state;
+  const { buses, branches } = state;
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
@@ -18,6 +18,7 @@ const Buses: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [maintenanceFilter, setMaintenanceFilter] = useState<string>('all');
+  const [branchFilter, setBranchFilter] = useState<string>('all');
 
   const filteredBuses = useMemo(() => {
     return buses.filter(bus => {
@@ -26,10 +27,11 @@ const Buses: React.FC = () => {
       
       const matchesStatus = statusFilter === 'all' || bus.status === statusFilter;
       const matchesMaintenance = maintenanceFilter === 'all' || bus.maintenanceStatus === maintenanceFilter;
+      const matchesBranch = branchFilter === 'all' || bus.branchId === branchFilter;
       
-      return matchesSearch && matchesStatus && matchesMaintenance;
+      return matchesSearch && matchesStatus && matchesMaintenance && matchesBranch;
     });
-  }, [buses, searchTerm, statusFilter, maintenanceFilter]);
+  }, [buses, searchTerm, statusFilter, maintenanceFilter, branchFilter]);
 
   const handleAddBus = () => {
     setEditingBus(null);
@@ -61,6 +63,7 @@ const Buses: React.FC = () => {
         driverPhone: row.driverPhone,
         capacity: parseInt(row.capacity) || 0,
         assignedRoutes: row.assignedRoutes ? row.assignedRoutes.split(',').map((s: string) => s.trim()) : [],
+        branchId: row.branchId || null,
         maintenanceStatus: (row.maintenanceStatus as 'good' | 'needs_service' | 'in_service') || 'good',
         lastMaintenance: row.lastMaintenance ? `${row.lastMaintenance}T00:00:00Z` : undefined,
         nextMaintenance: row.nextMaintenance ? `${row.nextMaintenance}T00:00:00Z` : undefined,
@@ -86,6 +89,7 @@ const Buses: React.FC = () => {
     'driverPhone',
     'capacity',
     'assignedRoutes',
+    'branchId',
     'maintenanceStatus',
     'lastMaintenance',
     'nextMaintenance',
@@ -121,6 +125,21 @@ const Buses: React.FC = () => {
           <span className="text-gray-600">{value}</span>
         </div>
       )
+    },
+    {
+      key: 'branchId',
+      header: 'Branch',
+      render: (value: string, bus: Bus) => {
+        const branch = branches.find(b => b.id === value);
+        return branch ? (
+          <div className="flex items-center space-x-2">
+            <Building className="h-4 w-4 text-blue-500" />
+            <span className="text-gray-600">{branch.name}</span>
+          </div>
+        ) : (
+          <span className="text-gray-400">No Branch</span>
+        );
+      }
     },
     {
       key: 'capacity',
@@ -216,7 +235,7 @@ const Buses: React.FC = () => {
 
       {/* Filters */}
       <div className="bg-white rounded-lg border border-gray-200 p-4">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
@@ -227,6 +246,19 @@ const Buses: React.FC = () => {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
+          
+          <select
+            className="input-field"
+            value={branchFilter}
+            onChange={(e) => setBranchFilter(e.target.value)}
+          >
+            <option value="all">All Branches</option>
+            {branches.map(branch => (
+              <option key={branch.id} value={branch.id}>
+                {branch.name}
+              </option>
+            ))}
+          </select>
           
           <select
             className="input-field"

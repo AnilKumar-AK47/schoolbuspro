@@ -11,6 +11,7 @@ import Dashboard from './pages/Dashboard';
 import Students from './pages/Students';
 import RoutesPage from './pages/Routes';
 import Buses from './pages/Buses';
+import Branches from './pages/Branches';
 import Payments from './pages/Payments';
 import Reports from './pages/Reports';
 import NotFound from './pages/NotFound';
@@ -30,6 +31,7 @@ const App = () => (
               <Route path="students" element={<Students />} />
               <Route path="routes" element={<RoutesPage />} />
               <Route path="buses" element={<Buses />} />
+              <Route path="branches" element={<Branches />} />
               <Route path="payments" element={<Payments />} />
               <Route path="reports" element={<Reports />} />
             </Route>

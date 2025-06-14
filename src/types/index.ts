@@ -29,6 +29,7 @@ export interface Route {
   monthlyFee: number;
   distance?: number;
   intermediateStops?: string[];
+  branchId?: string | null;
   status: 'active' | 'inactive';
   createdAt: string;
   updatedAt: string;
@@ -41,9 +42,26 @@ export interface Bus {
   driverPhone: string;
   capacity: number;
   assignedRoutes: string[];
+  branchId?: string | null;
   maintenanceStatus: 'good' | 'needs_service' | 'in_service';
   lastMaintenance?: string;
   nextMaintenance?: string;
+  status: 'active' | 'inactive';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Branch {
+  id: string;
+  name: string;
+  branchId: string;
+  address: string;
+  contactPerson: string;
+  contactPhone: string;
+  contactEmail: string;
+  city: string;
+  state: string;
+  pincode: string;
   status: 'active' | 'inactive';
   createdAt: string;
   updatedAt: string;

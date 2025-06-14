@@ -1,0 +1,273 @@
+
+import React, { useState, useEffect } from 'react';
+import { useApp } from '../../context/AppContext';
+import { Branch } from '../../types';
+import CustomButton from '../UI/CustomButton';
+
+interface BranchFormProps {
+  branch?: Branch | null;
+  onClose: () => void;
+}
+
+const BranchForm: React.FC<BranchFormProps> = ({ branch, onClose }) => {
+  const { state, dispatch } = useApp();
+  
+  const [formData, setFormData] = useState({
+    name: '',
+    branchId: '',
+    address: '',
+    contactPerson: '',
+    contactPhone: '',
+    contactEmail: '',
+    city: '',
+    state: '',
+    pincode: '',
+    status: 'active' as 'active' | 'inactive',
+  });
+
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (branch) {
+      setFormData({
+        name: branch.name,
+        branchId: branch.branchId,
+        address: branch.address,
+        contactPerson: branch.contactPerson,
+        contactPhone: branch.contactPhone,
+        contactEmail: branch.contactEmail,
+        city: branch.city,
+        state: branch.state,
+        pincode: branch.pincode,
+        status: branch.status,
+      });
+    }
+  }, [branch]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const branchData: Branch = {
+        id: branch?.id || Date.now().toString(),
+        name: formData.name,
+        branchId: formData.branchId,
+        address: formData.address,
+        contactPerson: formData.contactPerson,
+        contactPhone: formData.contactPhone,
+        contactEmail: formData.contactEmail,
+        city: formData.city,
+        state: formData.state,
+        pincode: formData.pincode,
+        status: formData.status,
+        createdAt: branch?.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+
+      if (branch) {
+        dispatch({ type: 'UPDATE_BRANCH', payload: branchData });
+      } else {
+        dispatch({ type: 'ADD_BRANCH', payload: branchData });
+      }
+
+      onClose();
+    } catch (error) {
+      console.error('Error saving branch:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="name" className="block text-sm font-medium text-claude-700 mb-1">
+            Branch Name *
+          </label>
+          <input
+            type="text"
+            id="name"
+            name="name"
+            required
+            className="input-field"
+            value={formData.name}
+            onChange={handleChange}
+            placeholder="Enter branch name"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="branchId" className="block text-sm font-medium text-claude-700 mb-1">
+            Branch ID *
+          </label>
+          <input
+            type="text"
+            id="branchId"
+            name="branchId"
+            required
+            className="input-field"
+            value={formData.branchId}
+            onChange={handleChange}
+            placeholder="Enter unique branch ID"
+          />
+        </div>
+
+        <div className="md:col-span-2">
+          <label htmlFor="address" className="block text-sm font-medium text-claude-700 mb-1">
+            Address *
+          </label>
+          <input
+            type="text"
+            id="address"
+            name="address"
+            required
+            className="input-field"
+            value={formData.address}
+            onChange={handleChange}
+            placeholder="Enter full address"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="city" className="block text-sm font-medium text-claude-700 mb-1">
+            City *
+          </label>
+          <input
+            type="text"
+            id="city"
+            name="city"
+            required
+            className="input-field"
+            value={formData.city}
+            onChange={handleChange}
+            placeholder="Enter city"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="state" className="block text-sm font-medium text-claude-700 mb-1">
+            State *
+          </label>
+          <input
+            type="text"
+            id="state"
+            name="state"
+            required
+            className="input-field"
+            value={formData.state}
+            onChange={handleChange}
+            placeholder="Enter state"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="pincode" className="block text-sm font-medium text-claude-700 mb-1">
+            Pincode *
+          </label>
+          <input
+            type="text"
+            id="pincode"
+            name="pincode"
+            required
+            className="input-field"
+            value={formData.pincode}
+            onChange={handleChange}
+            placeholder="Enter pincode"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="contactPerson" className="block text-sm font-medium text-claude-700 mb-1">
+            Contact Person *
+          </label>
+          <input
+            type="text"
+            id="contactPerson"
+            name="contactPerson"
+            required
+            className="input-field"
+            value={formData.contactPerson}
+            onChange={handleChange}
+            placeholder="Enter contact person name"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="contactPhone" className="block text-sm font-medium text-claude-700 mb-1">
+            Contact Phone *
+          </label>
+          <input
+            type="tel"
+            id="contactPhone"
+            name="contactPhone"
+            required
+            className="input-field"
+            value={formData.contactPhone}
+            onChange={handleChange}
+            placeholder="Enter contact phone"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="contactEmail" className="block text-sm font-medium text-claude-700 mb-1">
+            Contact Email *
+          </label>
+          <input
+            type="email"
+            id="contactEmail"
+            name="contactEmail"
+            required
+            className="input-field"
+            value={formData.contactEmail}
+            onChange={handleChange}
+            placeholder="Enter contact email"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="status" className="block text-sm font-medium text-claude-700 mb-1">
+            Status
+          </label>
+          <select
+            id="status"
+            name="status"
+            className="input-field"
+            value={formData.status}
+            onChange={handleChange}
+          >
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="flex justify-end space-x-3 pt-4 border-t border-claude-200">
+        <CustomButton
+          type="button"
+          variant="outline"
+          onClick={onClose}
+        >
+          Cancel
+        </CustomButton>
+        <CustomButton
+          type="submit"
+          loading={loading}
+        >
+          {branch ? 'Update Branch' : 'Add Branch'}
+        </CustomButton>
+      </div>
+    </form>
+  );
+};
+
+export default BranchForm;

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useReducer, ReactNode, useEffect } from 'react';
-import { Student, Route, Bus, Payment, User, DashboardStats, MonthlyPlan, RouteChange } from '../types';
+import { Student, Route, Bus, Payment, User, DashboardStats, MonthlyPlan, RouteChange, Branch } from '../types';
 import { mockStudents, mockRoutes, mockBuses, mockPayments } from '../data/mockData';
 
 interface AppState {
@@ -8,6 +8,7 @@ interface AppState {
   routes: Route[];
   buses: Bus[];
   payments: Payment[];
+  branches: Branch[];
   monthlyPlans: MonthlyPlan[];
   loading: boolean;
   error: string | null;
@@ -26,9 +27,12 @@ type AppAction =
   | { type: 'ADD_BUS'; payload: Bus }
   | { type: 'UPDATE_BUS'; payload: Bus }
   | { type: 'DELETE_BUS'; payload: string }
+  | { type: 'ADD_BRANCH'; payload: Branch }
+  | { type: 'UPDATE_BRANCH'; payload: Branch }
+  | { type: 'DELETE_BRANCH'; payload: string }
   | { type: 'ADD_PAYMENT'; payload: Payment }
   | { type: 'UPDATE_STUDENT_ROUTE'; payload: { studentId: string; newRouteId: string | null; reason?: string } }
-  | { type: 'LOAD_DATA'; payload: { students: Student[]; routes: Route[]; buses: Bus[]; payments: Payment[] } };
+  | { type: 'LOAD_DATA'; payload: { students: Student[]; routes: Route[]; buses: Bus[]; payments: Payment[]; branches: Branch[] } };
 
 const initialState: AppState = {
   user: {
@@ -42,10 +46,45 @@ const initialState: AppState = {
   routes: [],
   buses: [],
   payments: [],
+  branches: [],
   monthlyPlans: [],
   loading: false,
   error: null,
 };
+
+// Mock branches data
+const mockBranches: Branch[] = [
+  {
+    id: '1',
+    name: 'Main Campus',
+    branchId: 'MC001',
+    address: '123 Education Street, Knowledge District',
+    contactPerson: 'Dr. Rajesh Kumar',
+    contactPhone: '+91 98765 43210',
+    contactEmail: 'rajesh@school.com',
+    city: 'Mumbai',
+    state: 'Maharashtra',
+    pincode: '400001',
+    status: 'active',
+    createdAt: '2024-01-01T00:00:00Z',
+    updatedAt: '2024-01-01T00:00:00Z',
+  },
+  {
+    id: '2',
+    name: 'North Campus',
+    branchId: 'NC002',
+    address: '456 Learning Avenue, Academic Zone',
+    contactPerson: 'Ms. Priya Sharma',
+    contactPhone: '+91 87654 32109',
+    contactEmail: 'priya@school.com',
+    city: 'Delhi',
+    state: 'Delhi',
+    pincode: '110001',
+    status: 'active',
+    createdAt: '2024-01-15T00:00:00Z',
+    updatedAt: '2024-01-15T00:00:00Z',
+  },
+];
 
 const appReducer = (state: AppState, action: AppAction): AppState => {
   switch (action.type) {
@@ -62,6 +101,21 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         routes: action.payload.routes,
         buses: action.payload.buses,
         payments: action.payload.payments,
+        branches: action.payload.branches,
+      };
+    case 'ADD_BRANCH':
+      return { ...state, branches: [...state.branches, action.payload] };
+    case 'UPDATE_BRANCH':
+      return {
+        ...state,
+        branches: state.branches.map(branch =>
+          branch.id === action.payload.id ? action.payload : branch
+        )
+      };
+    case 'DELETE_BRANCH':
+      return {
+        ...state,
+        branches: state.branches.filter(branch => branch.id !== action.payload)
       };
     case 'ADD_STUDENT':
       return { ...state, students: [...state.students, action.payload] };
@@ -114,7 +168,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       
       if (!student) return state;
 
-      const currentMonth = new Date().toISOString().substring(0, 7); // YYYY-MM format
+      const currentMonth = new Date().toISOString().substring(0, 7);
       const oldRoute = state.routes.find(r => r.id === student.assignedRouteId);
       
       const routeChange: RouteChange = {
@@ -130,7 +184,6 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         reason,
       };
 
-      // Update student with new route and add to change history
       const updatedStudent = {
         ...student,
         assignedRouteId: newRouteId,
@@ -175,6 +228,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         routes: mockRoutes,
         buses: mockBuses,
         payments: mockPayments,
+        branches: mockBranches,
       }
     });
   }, []);
@@ -229,15 +283,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const startDate = new Date(student.createdAt);
     const currentDate = new Date();
     
-    // Generate plans from student creation to current month
     for (let d = new Date(startDate); d <= currentDate; d.setMonth(d.getMonth() + 1)) {
       const monthStr = d.toISOString().substring(0, 7);
       
-      // Find the route active during this month
       let activeRoute = state.routes.find(r => r.id === student.assignedRouteId);
       let activeFee = student.routeFee;
       
-      // Check if there was a route change during this month
       const changeInMonth = student.routeChangeHistory?.find(change => 
         change.effectiveMonth === monthStr
       );
