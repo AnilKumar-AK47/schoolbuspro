@@ -2,60 +2,79 @@
 import { supabase } from "@/integrations/supabase/client";
 import { Student, Route, Bus, Branch, Payment } from "../types";
 
+// Helper function to convert snake_case to camelCase
+const toCamelCase = (obj: any): any => {
+  if (obj === null || obj === undefined || typeof obj !== 'object') {
+    return obj;
+  }
+  
+  if (Array.isArray(obj)) {
+    return obj.map(toCamelCase);
+  }
+  
+  const result: any = {};
+  for (const key in obj) {
+    if (obj.hasOwnProperty(key)) {
+      const camelKey = key.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+      result[camelKey] = toCamelCase(obj[key]);
+    }
+  }
+  return result;
+};
+
+// Helper function to convert camelCase to snake_case
+const toSnakeCase = (obj: any): any => {
+  if (obj === null || obj === undefined || typeof obj !== 'object') {
+    return obj;
+  }
+  
+  if (Array.isArray(obj)) {
+    return obj.map(toSnakeCase);
+  }
+  
+  const result: any = {};
+  for (const key in obj) {
+    if (obj.hasOwnProperty(key)) {
+      const snakeKey = key.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+      result[snakeKey] = toSnakeCase(obj[key]);
+    }
+  }
+  return result;
+};
+
 // Students
 export const studentsService = {
-  async getAll() {
+  async getAll(): Promise<Student[]> {
     const { data, error } = await supabase
       .from('students')
       .select('*');
     if (error) throw error;
-    return data || [];
+    return (data || []).map(toCamelCase);
   },
 
   async create(student: Omit<Student, 'id' | 'createdAt' | 'updatedAt'>) {
+    const snakeData = toSnakeCase(student);
     const { data, error } = await supabase
       .from('students')
-      .insert([{
-        full_name: student.fullName,
-        student_id: student.studentId,
-        email: student.email,
-        phone: student.phone,
-        address: student.address,
-        emergency_contact: student.emergencyContact,
-        assigned_route_id: student.assignedRouteId,
-        route_fee: student.routeFee,
-        total_paid: student.totalPaid,
-        pending_balance: student.pendingBalance,
-        status: student.status
-      }])
+      .insert([snakeData])
       .select()
       .single();
     if (error) throw error;
-    return data;
+    return toCamelCase(data);
   },
 
   async update(id: string, student: Partial<Student>) {
+    const snakeData = toSnakeCase(student);
+    snakeData.updated_at = new Date().toISOString();
+    
     const { data, error } = await supabase
       .from('students')
-      .update({
-        full_name: student.fullName,
-        student_id: student.studentId,
-        email: student.email,
-        phone: student.phone,
-        address: student.address,
-        emergency_contact: student.emergencyContact,
-        assigned_route_id: student.assignedRouteId,
-        route_fee: student.routeFee,
-        total_paid: student.totalPaid,
-        pending_balance: student.pendingBalance,
-        status: student.status,
-        updated_at: new Date().toISOString()
-      })
+      .update(snakeData)
       .eq('id', id)
       .select()
       .single();
     if (error) throw error;
-    return data;
+    return toCamelCase(data);
   },
 
   async delete(id: string) {
@@ -69,52 +88,37 @@ export const studentsService = {
 
 // Routes
 export const routesService = {
-  async getAll() {
+  async getAll(): Promise<Route[]> {
     const { data, error } = await supabase
       .from('routes')
       .select('*');
     if (error) throw error;
-    return data || [];
+    return (data || []).map(toCamelCase);
   },
 
   async create(route: Omit<Route, 'id' | 'createdAt' | 'updatedAt'>) {
+    const snakeData = toSnakeCase(route);
     const { data, error } = await supabase
       .from('routes')
-      .insert([{
-        name: route.name,
-        route_id: route.routeId,
-        start_point: route.startPoint,
-        end_point: route.endPoint,
-        monthly_fee: route.monthlyFee,
-        distance: route.distance,
-        intermediate_stops: route.intermediateStops,
-        status: route.status
-      }])
+      .insert([snakeData])
       .select()
       .single();
     if (error) throw error;
-    return data;
+    return toCamelCase(data);
   },
 
   async update(id: string, route: Partial<Route>) {
+    const snakeData = toSnakeCase(route);
+    snakeData.updated_at = new Date().toISOString();
+    
     const { data, error } = await supabase
       .from('routes')
-      .update({
-        name: route.name,
-        route_id: route.routeId,
-        start_point: route.startPoint,
-        end_point: route.endPoint,
-        monthly_fee: route.monthlyFee,
-        distance: route.distance,
-        intermediate_stops: route.intermediateStops,
-        status: route.status,
-        updated_at: new Date().toISOString()
-      })
+      .update(snakeData)
       .eq('id', id)
       .select()
       .single();
     if (error) throw error;
-    return data;
+    return toCamelCase(data);
   },
 
   async delete(id: string) {
@@ -128,56 +132,37 @@ export const routesService = {
 
 // Buses
 export const busesService = {
-  async getAll() {
+  async getAll(): Promise<Bus[]> {
     const { data, error } = await supabase
       .from('buses')
       .select('*');
     if (error) throw error;
-    return data || [];
+    return (data || []).map(toCamelCase);
   },
 
   async create(bus: Omit<Bus, 'id' | 'createdAt' | 'updatedAt'>) {
+    const snakeData = toSnakeCase(bus);
     const { data, error } = await supabase
       .from('buses')
-      .insert([{
-        bus_id: bus.busId,
-        driver_name: bus.driverName,
-        driver_phone: bus.driverPhone,
-        capacity: bus.capacity,
-        assigned_routes: bus.assignedRoutes,
-        branch_id: bus.branchId,
-        maintenance_status: bus.maintenanceStatus,
-        last_maintenance: bus.lastMaintenance,
-        next_maintenance: bus.nextMaintenance,
-        status: bus.status
-      }])
+      .insert([snakeData])
       .select()
       .single();
     if (error) throw error;
-    return data;
+    return toCamelCase(data);
   },
 
   async update(id: string, bus: Partial<Bus>) {
+    const snakeData = toSnakeCase(bus);
+    snakeData.updated_at = new Date().toISOString();
+    
     const { data, error } = await supabase
       .from('buses')
-      .update({
-        bus_id: bus.busId,
-        driver_name: bus.driverName,
-        driver_phone: bus.driverPhone,
-        capacity: bus.capacity,
-        assigned_routes: bus.assignedRoutes,
-        branch_id: bus.branchId,
-        maintenance_status: bus.maintenanceStatus,
-        last_maintenance: bus.lastMaintenance,
-        next_maintenance: bus.nextMaintenance,
-        status: bus.status,
-        updated_at: new Date().toISOString()
-      })
+      .update(snakeData)
       .eq('id', id)
       .select()
       .single();
     if (error) throw error;
-    return data;
+    return toCamelCase(data);
   },
 
   async delete(id: string) {
@@ -191,56 +176,37 @@ export const busesService = {
 
 // Branches
 export const branchesService = {
-  async getAll() {
+  async getAll(): Promise<Branch[]> {
     const { data, error } = await supabase
       .from('branches')
       .select('*');
     if (error) throw error;
-    return data || [];
+    return (data || []).map(toCamelCase);
   },
 
   async create(branch: Omit<Branch, 'id' | 'createdAt' | 'updatedAt'>) {
+    const snakeData = toSnakeCase(branch);
     const { data, error } = await supabase
       .from('branches')
-      .insert([{
-        name: branch.name,
-        branch_id: branch.branchId,
-        address: branch.address,
-        contact_person: branch.contactPerson,
-        contact_phone: branch.contactPhone,
-        contact_email: branch.contactEmail,
-        city: branch.city,
-        state: branch.state,
-        pincode: branch.pincode,
-        status: branch.status
-      }])
+      .insert([snakeData])
       .select()
       .single();
     if (error) throw error;
-    return data;
+    return toCamelCase(data);
   },
 
   async update(id: string, branch: Partial<Branch>) {
+    const snakeData = toSnakeCase(branch);
+    snakeData.updated_at = new Date().toISOString();
+    
     const { data, error } = await supabase
       .from('branches')
-      .update({
-        name: branch.name,
-        branch_id: branch.branchId,
-        address: branch.address,
-        contact_person: branch.contactPerson,
-        contact_phone: branch.contactPhone,
-        contact_email: branch.contactEmail,
-        city: branch.city,
-        state: branch.state,
-        pincode: branch.pincode,
-        status: branch.status,
-        updated_at: new Date().toISOString()
-      })
+      .update(snakeData)
       .eq('id', id)
       .select()
       .single();
     if (error) throw error;
-    return data;
+    return toCamelCase(data);
   },
 
   async delete(id: string) {
@@ -254,32 +220,22 @@ export const branchesService = {
 
 // Payments
 export const paymentsService = {
-  async getAll() {
+  async getAll(): Promise<Payment[]> {
     const { data, error } = await supabase
       .from('payments')
       .select('*');
     if (error) throw error;
-    return data || [];
+    return (data || []).map(toCamelCase);
   },
 
   async create(payment: Omit<Payment, 'id' | 'createdAt'>) {
+    const snakeData = toSnakeCase(payment);
     const { data, error } = await supabase
       .from('payments')
-      .insert([{
-        transaction_id: payment.transactionId,
-        student_id: payment.studentId,
-        student_name: payment.studentName,
-        amount: payment.amount,
-        payment_date: payment.paymentDate,
-        payment_method: payment.paymentMethod,
-        route_id: payment.routeId,
-        route_fee: payment.routeFee,
-        status: payment.status,
-        description: payment.description
-      }])
+      .insert([snakeData])
       .select()
       .single();
     if (error) throw error;
-    return data;
+    return toCamelCase(data);
   }
 };

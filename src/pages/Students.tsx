@@ -1,6 +1,6 @@
 
 import React, { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, User, Phone, Upload } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, Upload } from 'lucide-react';
 import { useDatabase } from '../hooks/useDatabase';
 import { Student } from '../types';
 import CustomButton from '../components/UI/CustomButton';
@@ -13,31 +13,32 @@ import { useToast } from '../hooks/use-toast';
 const Students: React.FC = () => {
   const { students, routes, deleteStudent, studentsLoading } = useDatabase();
   const { toast } = useToast();
-
+  
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [routeFilter, setRouteFilter] = useState<string>('all');
-  const [dueFilter, setDueFilter] = useState<string>('all');
 
   const filteredStudents = useMemo(() => {
     return students.filter(student => {
-      const matchesSearch =
-        student.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        student.studentId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        student.email.toLowerCase().includes(searchTerm.toLowerCase());
-
+      const matchesSearch = student.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           student.studentId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           student.email.toLowerCase().includes(searchTerm.toLowerCase());
+      
       const matchesStatus = statusFilter === 'all' || student.status === statusFilter;
-      const matchesRoute = routeFilter === 'all' || student.assignedRouteId === routeFilter;
-      const matchesDue = dueFilter === 'all' || 
-        (dueFilter === 'due' && student.pendingBalance > 0) ||
-        (dueFilter === 'no_due' && student.pendingBalance === 0);
-
-      return matchesSearch && matchesStatus && matchesRoute && matchesDue;
+      
+      const matchesRoute = routeFilter === 'all' || 
+                          (routeFilter === 'unassigned' && !student.assignedRouteId) ||
+                          student.assignedRouteId === routeFilter;
+      
+      const matchesPendingBalance = statusFilter !== 'pending_payment' || 
+                                   (student.pendingBalance > 0);
+      
+      return matchesSearch && matchesStatus && matchesRoute && matchesPendingBalance;
     });
-  }, [students, searchTerm, statusFilter, routeFilter, dueFilter]);
+  }, [students, searchTerm, statusFilter, routeFilter]);
 
   const handleAddStudent = () => {
     setEditingStudent(null);
@@ -75,7 +76,6 @@ const Students: React.FC = () => {
 
   const handleBulkUpload = async (csvData: any[]) => {
     try {
-      // Handle bulk upload logic here
       console.log('Bulk upload data:', csvData);
       toast({
         title: "Success",
@@ -85,6 +85,12 @@ const Students: React.FC = () => {
       console.error('Error processing bulk upload:', error);
       throw error;
     }
+  };
+
+  const getRouteName = (routeId: string | null) => {
+    if (!routeId) return 'Not Assigned';
+    const route = routes.find(r => r.id === routeId);
+    return route ? route.name : 'Unknown Route';
   };
 
   const csvTemplateHeaders = [
@@ -97,9 +103,6 @@ const Students: React.FC = () => {
     'emergencyContactPhone',
     'emergencyContactRelationship',
     'assignedRouteId',
-    'routeFee',
-    'totalPaid',
-    'pendingBalance',
     'status'
   ];
 
@@ -117,10 +120,7 @@ const Students: React.FC = () => {
       header: 'Full Name',
       sortable: true,
       render: (value: string) => (
-        <div className="flex items-center space-x-2">
-          <User className="h-4 w-4 text-gray-400" />
-          <span className="font-medium">{value}</span>
-        </div>
+        <span className="font-medium">{value}</span>
       )
     },
     {
@@ -134,26 +134,31 @@ const Students: React.FC = () => {
       key: 'phone',
       header: 'Phone',
       render: (value: string) => (
-        <div className="flex items-center space-x-2">
-          <Phone className="h-4 w-4 text-gray-400" />
-          <span className="text-gray-600">{value}</span>
-        </div>
+        <span className="text-gray-600">{value}</span>
       )
     },
     {
       key: 'assignedRouteId',
       header: 'Route',
+      render: (value: string | null) => (
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+          value ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600'
+        }`}>
+          {getRouteName(value)}
+        </span>
+      )
+    },
+    {
+      key: 'routeFee',
+      header: 'Route Fee',
       sortable: true,
-      render: (value: string) => {
-        const route = routes.find(route => route.id === value);
-        return (
-          <span className="text-gray-600">{route ? route.name : 'N/A'}</span>
-        );
-      }
+      render: (value: number) => (
+        <span className="font-medium text-green-600">₹{value}</span>
+      )
     },
     {
       key: 'pendingBalance',
-      header: 'Balance',
+      header: 'Pending',
       sortable: true,
       render: (value: number) => (
         <span className={`font-medium ${value > 0 ? 'text-red-600' : 'text-green-600'}`}>
@@ -166,7 +171,9 @@ const Students: React.FC = () => {
       header: 'Status',
       sortable: true,
       render: (value: string) => (
-        <span className={`px-2 py-1 rounded-full text-xs font-medium ${value === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}`}>
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+          value === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+        }`}>
           {value}
         </span>
       )
@@ -206,7 +213,7 @@ const Students: React.FC = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Students</h1>
-          <p className="text-gray-600 mt-1">Manage student records and route assignments</p>
+          <p className="text-gray-600 mt-1">Manage student information and route assignments</p>
         </div>
         <div className="flex space-x-3">
           <CustomButton variant="outline" onClick={() => setIsBulkUploadOpen(true)}>
@@ -233,7 +240,7 @@ const Students: React.FC = () => {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-
+          
           <select
             className="input-field"
             value={statusFilter}
@@ -242,6 +249,7 @@ const Students: React.FC = () => {
             <option value="all">All Status</option>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
+            <option value="pending_payment">Pending Payment</option>
           </select>
 
           <select
@@ -250,27 +258,18 @@ const Students: React.FC = () => {
             onChange={(e) => setRouteFilter(e.target.value)}
           >
             <option value="all">All Routes</option>
-            {routes.map(route => (
+            <option value="unassigned">Unassigned</option>
+            {routes.map((route) => (
               <option key={route.id} value={route.id}>
                 {route.name}
               </option>
             ))}
           </select>
 
-          <select
-            className="input-field"
-            value={dueFilter}
-            onChange={(e) => setDueFilter(e.target.value)}
-          >
-            <option value="all">All Students</option>
-            <option value="due">Students with Due</option>
-            <option value="no_due">Students with No Due</option>
-          </select>
-        </div>
-        
-        <div className="flex items-center text-sm text-gray-600 mt-2">
-          <span className="font-medium mr-2">Total Students:</span>
-          <span>{filteredStudents.length}</span>
+          <div className="flex items-center text-sm text-gray-600">
+            <span className="font-medium mr-2">Total Students:</span>
+            <span>{filteredStudents.length}</span>
+          </div>
         </div>
       </div>
 

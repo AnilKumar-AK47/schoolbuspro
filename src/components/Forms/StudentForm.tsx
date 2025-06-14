@@ -46,15 +46,19 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
     }
   }, [student]);
 
+  const getRouteFee = (routeId: string) => {
+    const route = routes.find(r => r.id === routeId);
+    return route ? route.monthlyFee : 0;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      const selectedRoute = routes.find(r => r.id === formData.assignedRouteId);
-      const routeFee = selectedRoute ? selectedRoute.monthlyFee : 0;
-
-      const studentData = {
+      const routeFee = formData.assignedRouteId ? getRouteFee(formData.assignedRouteId) : 0;
+      
+      const studentData: Omit<Student, 'id' | 'createdAt' | 'updatedAt'> = {
         fullName: formData.fullName,
         studentId: formData.studentId,
         email: formData.email,
@@ -102,7 +106,10 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
   };
 
   return (
@@ -158,7 +165,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
 
         <div>
           <label htmlFor="phone" className="block text-sm font-medium text-claude-700 mb-1">
-            Phone Number *
+            Phone *
           </label>
           <input
             type="tel"
@@ -177,11 +184,11 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         <label htmlFor="address" className="block text-sm font-medium text-claude-700 mb-1">
           Address *
         </label>
-        <input
-          type="text"
+        <textarea
           id="address"
           name="address"
           required
+          rows={3}
           className="input-field"
           value={formData.address}
           onChange={handleChange}
@@ -189,8 +196,8 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         />
       </div>
 
-      <div className="border-t border-claude-200 pt-4">
-        <h3 className="text-sm font-medium text-claude-900 mb-3">Emergency Contact</h3>
+      <div className="border-t border-claude-200 pt-6">
+        <h3 className="text-lg font-medium text-claude-900 mb-4">Emergency Contact</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label htmlFor="emergencyContactName" className="block text-sm font-medium text-claude-700 mb-1">
@@ -228,65 +235,74 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
             <label htmlFor="emergencyContactRelationship" className="block text-sm font-medium text-claude-700 mb-1">
               Relationship *
             </label>
-            <input
-              type="text"
+            <select
               id="emergencyContactRelationship"
               name="emergencyContactRelationship"
               required
               className="input-field"
               value={formData.emergencyContactRelationship}
               onChange={handleChange}
-              placeholder="e.g., Mother, Father"
-            />
+            >
+              <option value="">Select relationship</option>
+              <option value="parent">Parent</option>
+              <option value="guardian">Guardian</option>
+              <option value="sibling">Sibling</option>
+              <option value="relative">Relative</option>
+              <option value="friend">Friend</option>
+              <option value="other">Other</option>
+            </select>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="assignedRouteId" className="block text-sm font-medium text-claude-700 mb-1">
-            Assigned Route
-          </label>
-          <select
-            id="assignedRouteId"
-            name="assignedRouteId"
-            className="input-field"
-            value={formData.assignedRouteId}
-            onChange={handleChange}
-          >
-            <option value="">No Route Assigned</option>
-            {routes.filter(route => route.status === 'active').map(route => (
-              <option key={route.id} value={route.id}>
-                {route.name} - ₹{route.monthlyFee}/month
-              </option>
-            ))}
-          </select>
+      <div className="border-t border-claude-200 pt-6">
+        <h3 className="text-lg font-medium text-claude-900 mb-4">Route Assignment</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="assignedRouteId" className="block text-sm font-medium text-claude-700 mb-1">
+              Assigned Route
+            </label>
+            <select
+              id="assignedRouteId"
+              name="assignedRouteId"
+              className="input-field"
+              value={formData.assignedRouteId}
+              onChange={handleChange}
+            >
+              <option value="">No route assigned</option>
+              {routes.map((route) => (
+                <option key={route.id} value={route.id}>
+                  {route.name} - {route.startPoint} to {route.endPoint} (₹{route.monthlyFee})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="status" className="block text-sm font-medium text-claude-700 mb-1">
+              Status
+            </label>
+            <select
+              id="status"
+              name="status"
+              className="input-field"
+              value={formData.status}
+              onChange={handleChange}
+            >
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
         </div>
 
-        <div>
-          <label htmlFor="status" className="block text-sm font-medium text-claude-700 mb-1">
-            Status
-          </label>
-          <select
-            id="status"
-            name="status"
-            className="input-field"
-            value={formData.status}
-            onChange={handleChange}
-          >
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </div>
+        {formData.assignedRouteId && (
+          <div className="mt-4 p-4 bg-blue-50 rounded-lg">
+            <p className="text-sm text-blue-700">
+              <strong>Route Fee:</strong> ₹{getRouteFee(formData.assignedRouteId)} per month
+            </p>
+          </div>
+        )}
       </div>
-
-      {formData.assignedRouteId && (
-        <div className="bg-primary-50 border border-primary-200 rounded-lg p-4">
-          <p className="text-sm text-primary-800">
-            <strong>Route Fee:</strong> ₹{routes.find(r => r.id === formData.assignedRouteId)?.monthlyFee || 0}/month
-          </p>
-        </div>
-      )}
 
       <div className="flex justify-end space-x-3 pt-4 border-t border-claude-200">
         <CustomButton

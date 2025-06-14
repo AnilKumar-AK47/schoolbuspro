@@ -29,3 +29,5 @@ export const useToast = () => {
 
   return { toast, toasts, dismiss };
 };
+
+export { useToast as toast };
