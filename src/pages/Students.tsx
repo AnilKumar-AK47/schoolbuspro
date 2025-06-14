@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from 'react';
 import { Plus, Edit, Trash2, Search, Filter, CreditCard } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -5,7 +6,7 @@ import { Student } from '../types';
 import CustomButton from '../components/UI/CustomButton';
 import { Button } from '../components/ui/button';
 import Modal from '../components/UI/Modal';
-import CustomTable from '../components/UI/CustomTable';
+import DataTable from '../components/UI/DataTable';
 import StudentForm from '../components/Forms/StudentForm';
 import PaymentForm from '../components/Forms/PaymentForm';
 
@@ -75,6 +76,7 @@ const Students: React.FC = () => {
     {
       key: 'studentId',
       header: 'Student ID',
+      sortable: true,
       render: (value: string) => (
         <span className="font-mono text-sm">{value}</span>
       )
@@ -82,6 +84,7 @@ const Students: React.FC = () => {
     {
       key: 'fullName',
       header: 'Full Name',
+      sortable: true,
       render: (value: string) => (
         <span className="font-medium">{value}</span>
       )
@@ -89,8 +92,9 @@ const Students: React.FC = () => {
     {
       key: 'email',
       header: 'Email',
+      sortable: true,
       render: (value: string) => (
-        <span className="text-claude-600">{value}</span>
+        <span className="text-gray-600">{value}</span>
       )
     },
     {
@@ -98,7 +102,7 @@ const Students: React.FC = () => {
       header: 'Assigned Route',
       render: (value: string | null) => (
         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-          value ? 'bg-success-100 text-success-800' : 'bg-claude-100 text-claude-600'
+          value ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
         }`}>
           {getRouteName(value)}
         </span>
@@ -107,6 +111,7 @@ const Students: React.FC = () => {
     {
       key: 'routeFee',
       header: 'Monthly Fee',
+      sortable: true,
       render: (value: number) => (
         <span className="font-medium">${value}</span>
       )
@@ -114,8 +119,9 @@ const Students: React.FC = () => {
     {
       key: 'pendingBalance',
       header: 'Pending Balance',
+      sortable: true,
       render: (value: number) => (
-        <span className={`font-medium ${value > 0 ? 'text-danger-600' : 'text-success-600'}`}>
+        <span className={`font-medium ${value > 0 ? 'text-red-600' : 'text-green-600'}`}>
           ${value}
         </span>
       )
@@ -123,9 +129,10 @@ const Students: React.FC = () => {
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
       render: (value: string) => (
         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-          value === 'active' ? 'bg-success-100 text-success-800' : 'bg-claude-100 text-claude-600'
+          value === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
         }`}>
           {value}
         </span>
@@ -147,7 +154,7 @@ const Students: React.FC = () => {
             variant="ghost"
             size="sm"
             onClick={() => handleCapturePayment(student)}
-            className="text-primary-600 hover:text-primary-700 hover:bg-primary-50"
+            className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
             title="Capture Payment"
           >
             <CreditCard className="h-4 w-4" />
@@ -156,7 +163,7 @@ const Students: React.FC = () => {
             variant="ghost"
             size="sm"
             onClick={() => handleDeleteStudent(student.id)}
-            className="text-danger-600 hover:text-danger-700 hover:bg-danger-50"
+            className="text-red-600 hover:text-red-700 hover:bg-red-50"
           >
             <Trash2 className="h-4 w-4" />
           </CustomButton>
@@ -170,8 +177,8 @@ const Students: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-claude-900">Students</h1>
-          <p className="text-claude-600 mt-1">Manage student profiles and route assignments</p>
+          <h1 className="text-2xl font-bold text-gray-900">Students</h1>
+          <p className="text-gray-600 mt-1">Manage student profiles and route assignments</p>
         </div>
         <CustomButton onClick={handleAddStudent}>
           <Plus className="h-4 w-4 mr-2" />
@@ -180,10 +187,10 @@ const Students: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-lg border border-claude-200 p-4">
+      <div className="bg-white rounded-lg border border-gray-200 p-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-claude-400" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
               type="text"
               placeholder="Search students..."
@@ -222,10 +229,12 @@ const Students: React.FC = () => {
       </div>
 
       {/* Students Table */}
-      <CustomTable
+      <DataTable
         data={filteredStudents}
         columns={columns}
         emptyMessage="No students found"
+        pageSize={50}
+        showPagination={true}
       />
 
       {/* Add/Edit Student Modal */}

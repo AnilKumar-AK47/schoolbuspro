@@ -1,10 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, MapPin, DollarSign } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, MapPin } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Route } from '../types';
 import CustomButton from '../components/UI/CustomButton';
 import Modal from '../components/UI/Modal';
-import CustomTable from '../components/UI/CustomTable';
+import DataTable from '../components/UI/DataTable';
 import RouteForm from '../components/Forms/RouteForm';
 
 const Routes: React.FC = () => {
@@ -54,6 +54,7 @@ const Routes: React.FC = () => {
     {
       key: 'routeId',
       header: 'Route ID',
+      sortable: true,
       render: (value: string) => (
         <span className="font-mono text-sm">{value}</span>
       )
@@ -61,6 +62,7 @@ const Routes: React.FC = () => {
     {
       key: 'name',
       header: 'Route Name',
+      sortable: true,
       render: (value: string) => (
         <span className="font-medium">{value}</span>
       )
@@ -70,8 +72,8 @@ const Routes: React.FC = () => {
       header: 'Start Point',
       render: (value: string) => (
         <div className="flex items-center">
-          <MapPin className="h-4 w-4 text-success-500 mr-1" />
-          <span className="text-claude-600">{value}</span>
+          <MapPin className="h-4 w-4 text-green-500 mr-1" />
+          <span className="text-gray-600">{value}</span>
         </div>
       )
     },
@@ -80,16 +82,17 @@ const Routes: React.FC = () => {
       header: 'End Point',
       render: (value: string) => (
         <div className="flex items-center">
-          <MapPin className="h-4 w-4 text-danger-500 mr-1" />
-          <span className="text-claude-600">{value}</span>
+          <MapPin className="h-4 w-4 text-red-500 mr-1" />
+          <span className="text-gray-600">{value}</span>
         </div>
       )
     },
     {
       key: 'distance',
       header: 'Distance',
+      sortable: true,
       render: (value: number | undefined) => (
-        <span className="text-claude-600">
+        <span className="text-gray-600">
           {value ? `${value} km` : 'N/A'}
         </span>
       )
@@ -97,16 +100,18 @@ const Routes: React.FC = () => {
     {
       key: 'monthlyFee',
       header: 'Monthly Fee',
+      sortable: true,
       render: (value: number) => (
-        <span className="font-medium text-success-600">${value}</span>
+        <span className="font-medium text-green-600">${value}</span>
       )
     },
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
       render: (value: string) => (
         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-          value === 'active' ? 'bg-success-100 text-success-800' : 'bg-claude-100 text-claude-600'
+          value === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
         }`}>
           {value}
         </span>
@@ -128,7 +133,7 @@ const Routes: React.FC = () => {
             variant="ghost"
             size="sm"
             onClick={() => handleDeleteRoute(route.id)}
-            className="text-danger-600 hover:text-danger-700 hover:bg-danger-50"
+            className="text-red-600 hover:text-red-700 hover:bg-red-50"
           >
             <Trash2 className="h-4 w-4" />
           </CustomButton>
@@ -142,8 +147,8 @@ const Routes: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-claude-900">Routes</h1>
-          <p className="text-claude-600 mt-1">Manage bus routes and pricing</p>
+          <h1 className="text-2xl font-bold text-gray-900">Routes</h1>
+          <p className="text-gray-600 mt-1">Manage bus routes and pricing</p>
         </div>
         <CustomButton onClick={handleAddRoute}>
           <Plus className="h-4 w-4 mr-2" />
@@ -152,10 +157,10 @@ const Routes: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-lg border border-claude-200 p-4">
+      <div className="bg-white rounded-lg border border-gray-200 p-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-claude-400" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
               type="text"
               placeholder="Search routes..."
@@ -175,7 +180,7 @@ const Routes: React.FC = () => {
             <option value="inactive">Inactive</option>
           </select>
 
-          <div className="flex items-center text-sm text-claude-600">
+          <div className="flex items-center text-sm text-gray-600">
             <span className="font-medium mr-2">Total Routes:</span>
             <span>{filteredRoutes.length}</span>
           </div>
@@ -183,10 +188,11 @@ const Routes: React.FC = () => {
       </div>
 
       {/* Routes Table */}
-      <CustomTable
+      <DataTable
         data={filteredRoutes}
         columns={columns}
         emptyMessage="No routes found"
+        pageSize={25}
       />
 
       {/* Add/Edit Route Modal */}

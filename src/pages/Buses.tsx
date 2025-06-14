@@ -1,11 +1,11 @@
 
 import React, { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, Bus as BusIcon, User, Phone } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, User, Phone } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Bus } from '../types';
 import CustomButton from '../components/UI/CustomButton';
 import Modal from '../components/UI/Modal';
-import CustomTable from '../components/UI/CustomTable';
+import DataTable from '../components/UI/DataTable';
 import BusForm from '../components/Forms/BusForm';
 
 const Buses: React.FC = () => {
@@ -55,6 +55,7 @@ const Buses: React.FC = () => {
     {
       key: 'busId',
       header: 'Bus ID',
+      sortable: true,
       render: (value: string) => (
         <span className="font-mono text-sm">{value}</span>
       )
@@ -62,9 +63,10 @@ const Buses: React.FC = () => {
     {
       key: 'driverName',
       header: 'Driver Name',
+      sortable: true,
       render: (value: string) => (
         <div className="flex items-center space-x-2">
-          <User className="h-4 w-4 text-claude-400" />
+          <User className="h-4 w-4 text-gray-400" />
           <span className="font-medium">{value}</span>
         </div>
       )
@@ -74,16 +76,17 @@ const Buses: React.FC = () => {
       header: 'Driver Phone',
       render: (value: string) => (
         <div className="flex items-center space-x-2">
-          <Phone className="h-4 w-4 text-claude-400" />
-          <span className="text-claude-600">{value}</span>
+          <Phone className="h-4 w-4 text-gray-400" />
+          <span className="text-gray-600">{value}</span>
         </div>
       )
     },
     {
       key: 'capacity',
       header: 'Capacity',
+      sortable: true,
       render: (value: number) => (
-        <span className="text-claude-600">{value}</span>
+        <span className="text-gray-600">{value}</span>
       )
     },
     {
@@ -92,7 +95,7 @@ const Buses: React.FC = () => {
       render: (value: string[]) => (
         <div className="flex space-x-1">
           {value.map(routeId => (
-            <span key={routeId} className="px-2 py-1 rounded-full text-xs font-medium bg-claude-100 text-claude-600">
+            <span key={routeId} className="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
               {routeId}
             </span>
           ))}
@@ -102,11 +105,12 @@ const Buses: React.FC = () => {
     {
       key: 'maintenanceStatus',
       header: 'Maintenance',
+      sortable: true,
       render: (value: string) => (
         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-          value === 'good' ? 'bg-success-100 text-success-800' :
-          value === 'needs_service' ? 'bg-warning-100 text-warning-800' :
-          'bg-danger-100 text-danger-800'
+          value === 'good' ? 'bg-green-100 text-green-800' :
+          value === 'needs_service' ? 'bg-yellow-100 text-yellow-800' :
+          'bg-red-100 text-red-800'
         }`}>
           {value.replace('_', ' ')}
         </span>
@@ -115,9 +119,10 @@ const Buses: React.FC = () => {
     {
       key: 'status',
       header: 'Status',
+      sortable: true,
       render: (value: string) => (
         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-          value === 'active' ? 'bg-success-100 text-success-800' : 'bg-claude-100 text-claude-600'
+          value === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
         }`}>
           {value}
         </span>
@@ -139,7 +144,7 @@ const Buses: React.FC = () => {
             variant="ghost"
             size="sm"
             onClick={() => handleDeleteBus(bus.id)}
-            className="text-danger-600 hover:text-danger-700 hover:bg-danger-50"
+            className="text-red-600 hover:text-red-700 hover:bg-red-50"
           >
             <Trash2 className="h-4 w-4" />
           </CustomButton>
@@ -153,8 +158,8 @@ const Buses: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-claude-900">Buses</h1>
-          <p className="text-claude-600 mt-1">Manage bus fleet and driver assignments</p>
+          <h1 className="text-2xl font-bold text-gray-900">Buses</h1>
+          <p className="text-gray-600 mt-1">Manage bus fleet and driver assignments</p>
         </div>
         <CustomButton onClick={handleAddBus}>
           <Plus className="h-4 w-4 mr-2" />
@@ -163,10 +168,10 @@ const Buses: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-lg border border-claude-200 p-4">
+      <div className="bg-white rounded-lg border border-gray-200 p-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-claude-400" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
               type="text"
               placeholder="Search buses..."
@@ -200,10 +205,11 @@ const Buses: React.FC = () => {
       </div>
 
       {/* Buses Table */}
-      <CustomTable
+      <DataTable
         data={filteredBuses}
         columns={columns}
         emptyMessage="No buses found"
+        pageSize={25}
       />
 
       {/* Add/Edit Bus Modal */}
