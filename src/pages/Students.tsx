@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, Upload, CreditCard, Receipt } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, Upload, CreditCard, Receipt, Calendar } from 'lucide-react';
 import { useDatabase } from '../hooks/useDatabase';
 import { Student } from '../types';
 import CustomButton from '../components/UI/CustomButton';
@@ -7,6 +7,7 @@ import Modal from '../components/UI/Modal';
 import DataTable from '../components/UI/DataTable';
 import StudentForm from '../components/Forms/StudentForm';
 import PaymentForm from '../components/Forms/PaymentForm';
+import InstallmentPaymentForm from '../components/Forms/InstallmentPaymentForm';
 import StudentTransactions from '../components/StudentTransactions';
 import CSVUpload from '../components/Forms/CSVUpload';
 import { useToast } from '../hooks/use-toast';
@@ -17,10 +18,12 @@ const Students: React.FC = () => {
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [isInstallmentModalOpen, setIsInstallmentModalOpen] = useState(false);
   const [isTransactionsModalOpen, setIsTransactionsModalOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [selectedStudentForPayment, setSelectedStudentForPayment] = useState<Student | null>(null);
+  const [selectedStudentForInstallment, setSelectedStudentForInstallment] = useState<Student | null>(null);
   const [selectedStudentForTransactions, setSelectedStudentForTransactions] = useState<Student | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -60,6 +63,11 @@ const Students: React.FC = () => {
     setIsPaymentModalOpen(true);
   };
 
+  const handleInstallmentPayment = (student: Student) => {
+    setSelectedStudentForInstallment(student);
+    setIsInstallmentModalOpen(true);
+  };
+
   const handleViewTransactions = (student: Student) => {
     setSelectedStudentForTransactions(student);
     setIsTransactionsModalOpen(true);
@@ -92,6 +100,11 @@ const Students: React.FC = () => {
   const handleClosePaymentModal = () => {
     setIsPaymentModalOpen(false);
     setSelectedStudentForPayment(null);
+  };
+
+  const handleCloseInstallmentModal = () => {
+    setIsInstallmentModalOpen(false);
+    setSelectedStudentForInstallment(null);
   };
 
   const handleCloseTransactionsModal = () => {
@@ -216,6 +229,16 @@ const Students: React.FC = () => {
             title="View Transactions"
           >
             <Receipt className="h-4 w-4" />
+          </CustomButton>
+          <CustomButton
+            variant="ghost"
+            size="sm"
+            onClick={() => handleInstallmentPayment(student)}
+            className="text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+            title="Pay Installment"
+            disabled={student.pendingBalance <= 0}
+          >
+            <Calendar className="h-4 w-4" />
           </CustomButton>
           <CustomButton
             variant="ghost"
@@ -346,6 +369,20 @@ const Students: React.FC = () => {
           preSelectedStudent={selectedStudentForPayment}
           onClose={handleClosePaymentModal}
         />
+      </Modal>
+
+      <Modal
+        isOpen={isInstallmentModalOpen}
+        onClose={handleCloseInstallmentModal}
+        title="Pay Installment"
+        size="lg"
+      >
+        {selectedStudentForInstallment && (
+          <InstallmentPaymentForm
+            student={selectedStudentForInstallment}
+            onClose={handleCloseInstallmentModal}
+          />
+        )}
       </Modal>
 
       <Modal

@@ -135,3 +135,12 @@ export interface RouteChange {
   effectiveMonth: string; // Format: "YYYY-MM"
   reason?: string;
 }
+
+export interface InstallmentOption {
+  id: string;
+  month: string;
+  amount: number;
+  type: 'monthly' | 'partial';
+  dueDate: Date;
+  status: 'pending' | 'paid' | 'upcoming' | 'overdue';
+}
