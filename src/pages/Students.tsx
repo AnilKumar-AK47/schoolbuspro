@@ -18,6 +18,7 @@ const Students: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [routeFilter, setRouteFilter] = useState<string>('all');
+  const [dueFilter, setDueFilter] = useState<string>('all');
 
   const filteredStudents = useMemo(() => {
     return students.filter(student => {
@@ -28,10 +29,13 @@ const Students: React.FC = () => {
 
       const matchesStatus = statusFilter === 'all' || student.status === statusFilter;
       const matchesRoute = routeFilter === 'all' || student.assignedRouteId === routeFilter;
+      const matchesDue = dueFilter === 'all' || 
+        (dueFilter === 'due' && student.pendingBalance > 0) ||
+        (dueFilter === 'no_due' && student.pendingBalance === 0);
 
-      return matchesSearch && matchesStatus && matchesRoute;
+      return matchesSearch && matchesStatus && matchesRoute && matchesDue;
     });
-  }, [students, searchTerm, statusFilter, routeFilter]);
+  }, [students, searchTerm, statusFilter, routeFilter, dueFilter]);
 
   const handleAddStudent = () => {
     setEditingStudent(null);
@@ -158,7 +162,9 @@ const Students: React.FC = () => {
       header: 'Balance',
       sortable: true,
       render: (value: number) => (
-        <span className="font-medium text-red-600">₹{value}</span>
+        <span className={`font-medium ${value > 0 ? 'text-red-600' : 'text-green-600'}`}>
+          ₹{value}
+        </span>
       )
     },
     {
@@ -218,7 +224,7 @@ const Students: React.FC = () => {
 
       {/* Filters */}
       <div className="bg-white rounded-lg border border-gray-200 p-4">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
@@ -251,6 +257,16 @@ const Students: React.FC = () => {
                 {route.name}
               </option>
             ))}
+          </select>
+
+          <select
+            className="input-field"
+            value={dueFilter}
+            onChange={(e) => setDueFilter(e.target.value)}
+          >
+            <option value="all">All Students</option>
+            <option value="due">Students with Due</option>
+            <option value="no_due">Students with No Due</option>
           </select>
 
           <div className="flex items-center text-sm text-gray-600">
