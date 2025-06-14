@@ -1,6 +1,5 @@
-
 import React, { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, Filter } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, Filter, CreditCard } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Student } from '../types';
 import CustomButton from '../components/UI/CustomButton';
@@ -8,13 +7,16 @@ import { Button } from '../components/ui/button';
 import Modal from '../components/UI/Modal';
 import CustomTable from '../components/UI/CustomTable';
 import StudentForm from '../components/Forms/StudentForm';
+import PaymentForm from '../components/Forms/PaymentForm';
 
 const Students: React.FC = () => {
   const { state, dispatch } = useApp();
   const { students, routes } = state;
   
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+  const [paymentStudent, setPaymentStudent] = useState<Student | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [routeFilter, setRouteFilter] = useState<string>('all');
@@ -51,6 +53,16 @@ const Students: React.FC = () => {
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setEditingStudent(null);
+  };
+
+  const handleCapturePayment = (student: Student) => {
+    setPaymentStudent(student);
+    setIsPaymentModalOpen(true);
+  };
+
+  const handleClosePaymentModal = () => {
+    setIsPaymentModalOpen(false);
+    setPaymentStudent(null);
   };
 
   const getRouteName = (routeId: string | null) => {
@@ -130,6 +142,15 @@ const Students: React.FC = () => {
             onClick={() => handleEditStudent(student)}
           >
             <Edit className="h-4 w-4" />
+          </CustomButton>
+          <CustomButton
+            variant="ghost"
+            size="sm"
+            onClick={() => handleCapturePayment(student)}
+            className="text-primary-600 hover:text-primary-700 hover:bg-primary-50"
+            title="Capture Payment"
+          >
+            <CreditCard className="h-4 w-4" />
           </CustomButton>
           <CustomButton
             variant="ghost"
@@ -217,6 +238,19 @@ const Students: React.FC = () => {
         <StudentForm
           student={editingStudent}
           onClose={handleCloseModal}
+        />
+      </Modal>
+
+      {/* Payment Capture Modal */}
+      <Modal
+        isOpen={isPaymentModalOpen}
+        onClose={handleClosePaymentModal}
+        title={`Capture Payment - ${paymentStudent?.fullName}`}
+        size="lg"
+      >
+        <PaymentForm
+          preSelectedStudent={paymentStudent}
+          onClose={handleClosePaymentModal}
         />
       </Modal>
     </div>

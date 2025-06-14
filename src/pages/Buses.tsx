@@ -1,16 +1,15 @@
-
 import React, { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, AlertCircle, CheckCircle, Clock } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, Bus as BusIcon, User, Phone } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Bus } from '../types';
 import Button from '../components/UI/Button';
 import Modal from '../components/UI/Modal';
-import Table from '../components/UI/Table';
+import { Table } from '../components/ui/table';
 import BusForm from '../components/Forms/BusForm';
 
 const Buses: React.FC = () => {
   const { state, dispatch } = useApp();
-  const { buses, routes } = state;
+  const { buses } = state;
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBus, setEditingBus] = useState<Bus | null>(null);
@@ -21,8 +20,7 @@ const Buses: React.FC = () => {
   const filteredBuses = useMemo(() => {
     return buses.filter(bus => {
       const matchesSearch = bus.busId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           bus.driverName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           bus.driverPhone.includes(searchTerm);
+                           bus.driverName.toLowerCase().includes(searchTerm.toLowerCase());
       
       const matchesStatus = statusFilter === 'all' || bus.status === statusFilter;
       const matchesMaintenance = maintenanceFilter === 'all' || bus.maintenanceStatus === maintenanceFilter;
@@ -52,41 +50,31 @@ const Buses: React.FC = () => {
     setEditingBus(null);
   };
 
-  const getRouteNames = (routeIds: string[]) => {
-    return routeIds.map(id => {
-      const route = routes.find(r => r.id === id);
-      return route ? route.name : 'Unknown Route';
-    }).join(', ') || 'No Routes Assigned';
-  };
-
-  const getMaintenanceIcon = (status: string) => {
-    switch (status) {
-      case 'good':
-        return <CheckCircle className="h-4 w-4 text-success-500" />;
-      case 'needs_service':
-        return <AlertCircle className="h-4 w-4 text-warning-500" />;
-      case 'in_service':
-        return <Clock className="h-4 w-4 text-primary-500" />;
-      default:
-        return null;
-    }
-  };
-
   const columns = [
     {
       key: 'busId',
       header: 'Bus ID',
       render: (value: string) => (
-        <span className="font-mono text-sm font-medium">{value}</span>
+        <span className="font-mono text-sm">{value}</span>
       )
     },
     {
       key: 'driverName',
-      header: 'Driver',
-      render: (value: string, bus: Bus) => (
-        <div>
-          <p className="font-medium text-claude-900">{value}</p>
-          <p className="text-sm text-claude-500">{bus.driverPhone}</p>
+      header: 'Driver Name',
+      render: (value: string) => (
+        <div className="flex items-center space-x-2">
+          <User className="h-4 w-4 text-claude-400" />
+          <span className="font-medium">{value}</span>
+        </div>
+      )
+    },
+    {
+      key: 'driverPhone',
+      header: 'Driver Phone',
+      render: (value: string) => (
+        <div className="flex items-center space-x-2">
+          <Phone className="h-4 w-4 text-claude-400" />
+          <span className="text-claude-600">{value}</span>
         </div>
       )
     },
@@ -94,40 +82,32 @@ const Buses: React.FC = () => {
       key: 'capacity',
       header: 'Capacity',
       render: (value: number) => (
-        <span className="font-medium">{value} seats</span>
+        <span className="text-claude-600">{value}</span>
       )
     },
     {
       key: 'assignedRoutes',
       header: 'Assigned Routes',
       render: (value: string[]) => (
-        <span className="text-claude-600 text-sm">
-          {getRouteNames(value)}
-        </span>
+        <div className="flex space-x-1">
+          {value.map(routeId => (
+            <span key={routeId} className="px-2 py-1 rounded-full text-xs font-medium bg-claude-100 text-claude-600">
+              {routeId}
+            </span>
+          ))}
+        </div>
       )
     },
     {
       key: 'maintenanceStatus',
       header: 'Maintenance',
       render: (value: string) => (
-        <div className="flex items-center">
-          {getMaintenanceIcon(value)}
-          <span className={`ml-2 px-2 py-1 rounded-full text-xs font-medium ${
-            value === 'good' ? 'bg-success-100 text-success-800' :
-            value === 'needs_service' ? 'bg-warning-100 text-warning-800' :
-            'bg-primary-100 text-primary-800'
-          }`}>
-            {value.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-          </span>
-        </div>
-      )
-    },
-    {
-      key: 'nextMaintenance',
-      header: 'Next Service',
-      render: (value: string | undefined) => (
-        <span className="text-claude-600 text-sm">
-          {value ? new Date(value).toLocaleDateString() : 'Not scheduled'}
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+          value === 'good' ? 'bg-success-100 text-success-800' :
+          value === 'needs_service' ? 'bg-warning-100 text-warning-800' :
+          'bg-danger-100 text-danger-800'
+        }`}>
+          {value.replace('_', ' ')}
         </span>
       )
     },
@@ -181,64 +161,9 @@ const Buses: React.FC = () => {
         </Button>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg border border-claude-200 p-4">
-          <div className="flex items-center">
-            <CheckCircle className="h-8 w-8 text-success-500" />
-            <div className="ml-3">
-              <p className="text-sm font-medium text-claude-600">Good Condition</p>
-              <p className="text-xl font-semibold text-claude-900">
-                {buses.filter(b => b.maintenanceStatus === 'good').length}
-              </p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-lg border border-claude-200 p-4">
-          <div className="flex items-center">
-            <AlertCircle className="h-8 w-8 text-warning-500" />
-            <div className="ml-3">
-              <p className="text-sm font-medium text-claude-600">Needs Service</p>
-              <p className="text-xl font-semibold text-claude-900">
-                {buses.filter(b => b.maintenanceStatus === 'needs_service').length}
-              </p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-lg border border-claude-200 p-4">
-          <div className="flex items-center">
-            <Clock className="h-8 w-8 text-primary-500" />
-            <div className="ml-3">
-              <p className="text-sm font-medium text-claude-600">In Service</p>
-              <p className="text-xl font-semibold text-claude-900">
-                {buses.filter(b => b.maintenanceStatus === 'in_service').length}
-              </p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-lg border border-claude-200 p-4">
-          <div className="flex items-center">
-            <div className="h-8 w-8 bg-primary-500 rounded-full flex items-center justify-center">
-              <span className="text-white font-semibold text-sm">
-                {buses.reduce((sum, bus) => sum + bus.capacity, 0)}
-              </span>
-            </div>
-            <div className="ml-3">
-              <p className="text-sm font-medium text-claude-600">Total Capacity</p>
-              <p className="text-xl font-semibold text-claude-900">
-                {buses.reduce((sum, bus) => sum + bus.capacity, 0)} seats
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Filters */}
       <div className="bg-white rounded-lg border border-claude-200 p-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-claude-400" />
             <input
@@ -266,15 +191,10 @@ const Buses: React.FC = () => {
             onChange={(e) => setMaintenanceFilter(e.target.value)}
           >
             <option value="all">All Maintenance</option>
-            <option value="good">Good Condition</option>
+            <option value="good">Good</option>
             <option value="needs_service">Needs Service</option>
             <option value="in_service">In Service</option>
           </select>
-
-          <div className="flex items-center text-sm text-claude-600">
-            <span className="font-medium mr-2">Total Buses:</span>
-            <span>{filteredBuses.length}</span>
-          </div>
         </div>
       </div>
 

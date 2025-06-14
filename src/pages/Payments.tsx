@@ -1,11 +1,10 @@
-
 import React, { useState, useMemo } from 'react';
 import { Plus, Search, CreditCard, Calendar, FileText, DollarSign } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Payment } from '../types';
 import Button from '../components/UI/Button';
 import Modal from '../components/UI/Modal';
-import Table from '../components/UI/Table';
+import { Table } from '../components/ui/table';
 import PaymentForm from '../components/Forms/PaymentForm';
 
 const Payments: React.FC = () => {

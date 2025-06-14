@@ -1,25 +1,35 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { Payment } from '../../types';
+import { Payment, Student } from '../../types';
 import Button from '../UI/Button';
 
 interface PaymentFormProps {
+  preSelectedStudent?: Student | null;
   onClose: () => void;
 }
 
-const PaymentForm: React.FC<PaymentFormProps> = ({ onClose }) => {
+const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }) => {
   const { state, dispatch, updateStudentBalance } = useApp();
   const { students, routes } = state;
   
   const [formData, setFormData] = useState({
-    studentId: '',
+    studentId: preSelectedStudent?.id || '',
     amount: 0,
     paymentMethod: 'online' as 'online' | 'cash' | 'bank_transfer' | 'check',
     description: '',
   });
 
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (preSelectedStudent) {
+      setFormData(prev => ({
+        ...prev,
+        studentId: preSelectedStudent.id,
+      }));
+    }
+  }, [preSelectedStudent]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,6 +94,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ onClose }) => {
             className="input-field"
             value={formData.studentId}
             onChange={handleChange}
+            disabled={!!preSelectedStudent}
           >
             <option value="">Choose a student...</option>
             {students.filter(student => student.status === 'active').map(student => (

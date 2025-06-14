@@ -1,11 +1,10 @@
-
 import React, { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, MapPin } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, MapPin, DollarSign } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Route } from '../types';
 import Button from '../components/UI/Button';
 import Modal from '../components/UI/Modal';
-import Table from '../components/UI/Table';
+import { Table } from '../components/ui/table';
 import RouteForm from '../components/Forms/RouteForm';
 
 const Routes: React.FC = () => {
