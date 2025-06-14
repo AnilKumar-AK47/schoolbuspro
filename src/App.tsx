@@ -16,7 +16,6 @@ import Buses from './pages/Buses';
 import Branches from './pages/Branches';
 import Payments from './pages/Payments';
 import Reports from './pages/Reports';
-import UserManagement from './pages/UserManagement';
 import NotFound from './pages/NotFound';
 
 const queryClient = new QueryClient();
@@ -42,11 +41,6 @@ const App = () => (
               <Route path="branches" element={<Branches />} />
               <Route path="payments" element={<Payments />} />
               <Route path="reports" element={<Reports />} />
-              <Route path="users" element={
-                <ProtectedRoute requiredRole="admin">
-                  <UserManagement />
-                </ProtectedRoute>
-              } />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

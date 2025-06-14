@@ -47,9 +47,9 @@ const CreateDummyUsers = () => {
       <h3 className="text-lg font-medium text-yellow-800 mb-2">Development Helper</h3>
       <p className="text-sm text-yellow-700 mb-4">
         Create dummy users for testing:
-        <br />• admin@gmail.com (Admin)
-        <br />• branchmanager1@gmail.com (Branch Manager)
-        <br />• branchmanager2@gmail.com (Branch Manager)
+        <br />• test@gmail.com
+        <br />• demo@gmail.com
+        <br />• user@gmail.com
         <br />Password: 111111
       </p>
       <CustomButton

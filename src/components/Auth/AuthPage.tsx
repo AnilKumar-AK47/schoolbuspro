@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthContext } from './AuthContext';
@@ -10,7 +11,6 @@ const AuthPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
-  const [role, setRole] = useState<'admin' | 'branch_manager' | 'parent_student'>('parent_student');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const { signIn, signUp } = useAuthContext();
@@ -30,7 +30,7 @@ const AuthPage = () => {
           navigate('/');
         }
       } else {
-        const { error } = await signUp(email, password, fullName, role);
+        const { error } = await signUp(email, password, fullName);
         if (error) {
           toast.error(error.message);
         } else {
@@ -130,25 +130,6 @@ const AuthPage = () => {
                   </button>
                 </div>
               </div>
-
-              {!isLogin && (
-                <div>
-                  <label htmlFor="role" className="block text-sm font-medium text-gray-700">
-                    Role
-                  </label>
-                  <select
-                    id="role"
-                    name="role"
-                    value={role}
-                    onChange={(e) => setRole(e.target.value as 'admin' | 'branch_manager' | 'parent_student')}
-                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                  >
-                    <option value="parent_student">Parent/Student</option>
-                    <option value="branch_manager">Branch Manager</option>
-                    <option value="admin">Admin</option>
-                  </select>
-                </div>
-              )}
             </div>
 
             <div>

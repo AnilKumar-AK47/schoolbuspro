@@ -5,11 +5,10 @@ import { useAuthContext } from './AuthContext';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  requiredRole?: 'admin' | 'branch_manager' | 'parent_student';
 }
 
-const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requiredRole }) => {
-  const { isAuthenticated, profile, loading } = useAuthContext();
+const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
+  const { isAuthenticated, loading } = useAuthContext();
 
   if (loading) {
     return (
@@ -21,10 +20,6 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requiredRole 
 
   if (!isAuthenticated) {
     return <Navigate to="/auth" replace />;
-  }
-
-  if (requiredRole && profile?.role !== requiredRole && profile?.role !== 'admin') {
-    return <Navigate to="/" replace />;
   }
 
   return <>{children}</>;

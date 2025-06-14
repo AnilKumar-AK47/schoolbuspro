@@ -26,22 +26,19 @@ serve(async (req) => {
 
     const dummyUsers = [
       {
-        email: 'admin@gmail.com',
+        email: 'test@gmail.com',
         password: '111111',
-        full_name: 'System Administrator',
-        role: 'admin'
+        full_name: 'Test User'
       },
       {
-        email: 'branchmanager1@gmail.com',
+        email: 'demo@gmail.com',
         password: '111111',
-        full_name: 'Branch Manager 1',
-        role: 'branch_manager'
+        full_name: 'Demo User'
       },
       {
-        email: 'branchmanager2@gmail.com',
+        email: 'user@gmail.com',
         password: '111111',
-        full_name: 'Branch Manager 2',
-        role: 'branch_manager'
+        full_name: 'Sample User'
       }
     ]
 
@@ -54,8 +51,7 @@ serve(async (req) => {
         password: user.password,
         email_confirm: true,
         user_metadata: {
-          full_name: user.full_name,
-          role: user.role
+          full_name: user.full_name
         }
       })
 
@@ -71,8 +67,7 @@ serve(async (req) => {
         .insert({
           id: authData.user.id,
           email: user.email,
-          full_name: user.full_name,
-          role: user.role
+          full_name: user.full_name
         })
 
       if (profileError) {

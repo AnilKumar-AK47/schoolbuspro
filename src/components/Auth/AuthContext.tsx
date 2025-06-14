@@ -9,12 +9,9 @@ interface AuthContextType {
   profile: UserProfile | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<any>;
-  signUp: (email: string, password: string, fullName: string, role?: 'admin' | 'branch_manager' | 'parent_student') => Promise<any>;
+  signUp: (email: string, password: string, fullName: string) => Promise<any>;
   signOut: () => Promise<any>;
   isAuthenticated: boolean;
-  isAdmin: boolean;
-  isBranchManager: boolean;
-  isParentStudent: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
