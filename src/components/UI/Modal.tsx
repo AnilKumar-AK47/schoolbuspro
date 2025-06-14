@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { X } from 'lucide-react';
-import { Button } from "@/components/ui/button";
+import CustomButton from './CustomButton';
 
 interface ModalProps {
   isOpen: boolean;
@@ -34,14 +34,14 @@ const Modal: React.FC<ModalProps> = ({
         <div className={`relative bg-white rounded-lg shadow-xl w-full ${sizeClasses[size]}`}>
           <div className="flex items-center justify-between p-6 border-b border-gray-200">
             <h2 className="text-xl font-semibold text-gray-900">{title}</h2>
-            <Button
+            <CustomButton
               variant="ghost"
               size="sm"
               onClick={onClose}
               className="text-gray-400 hover:text-gray-600"
             >
               <X className="h-5 w-5" />
-            </Button>
+            </CustomButton>
           </div>
           <div className="p-6">
             {children}
