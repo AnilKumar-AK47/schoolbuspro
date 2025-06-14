@@ -10,7 +10,7 @@ interface PaymentFormProps {
 }
 
 const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }) => {
-  const { students, routes, createPayment } = useDatabase();
+  const { students, routes, createPayment, updateStudent } = useDatabase();
   const { toast } = useToast();
   
   const [formData, setFormData] = useState({
@@ -62,6 +62,18 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
       };
 
       await createPayment(payment);
+
+      // Update student's pending balance and total paid
+      const newPendingBalance = Math.max(0, selectedStudent.pendingBalance - formData.amount);
+      const newTotalPaid = selectedStudent.totalPaid + formData.amount;
+
+      await updateStudent({
+        id: selectedStudent.id,
+        data: {
+          pendingBalance: newPendingBalance,
+          totalPaid: newTotalPaid,
+        }
+      });
 
       toast({
         title: "Success",
