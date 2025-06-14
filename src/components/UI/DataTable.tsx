@@ -17,6 +17,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface Column<T> {
@@ -117,12 +118,24 @@ function DataTable<T extends Record<string, any>>({
     return pages;
   };
 
+  const getSortIcon = (columnKey: string) => {
+    if (!sortConfig || sortConfig.key !== columnKey) {
+      return <ArrowUpDown className="h-4 w-4 text-gray-400" />;
+    }
+    return sortConfig.direction === 'asc' 
+      ? <ArrowUp className="h-4 w-4 text-blue-600" />
+      : <ArrowDown className="h-4 w-4 text-blue-600" />;
+  };
+
   if (loading) {
     return (
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-        <div className="p-8 text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
-          <p className="mt-2 text-gray-500">Loading...</p>
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div className="p-12 text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-100 rounded-full mb-4">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          </div>
+          <p className="text-lg font-medium text-gray-900 mb-2">Loading data...</p>
+          <p className="text-gray-500">Please wait while we fetch your information</p>
         </div>
       </div>
     );
@@ -130,8 +143,14 @@ function DataTable<T extends Record<string, any>>({
 
   if (data.length === 0) {
     return (
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-        <div className="p-8 text-center">
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div className="p-12 text-center">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-4">
+            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2M4 13h2m-4 0l2 2m0 0l2-2m-2 2V9m16 4l-2 2m0 0l-2-2m2 2V9" />
+            </svg>
+          </div>
+          <p className="text-lg font-medium text-gray-900 mb-2">No data found</p>
           <p className="text-gray-500">{emptyMessage}</p>
         </div>
       </div>
@@ -139,26 +158,27 @@ function DataTable<T extends Record<string, any>>({
   }
 
   return (
-    <div className={cn("bg-white rounded-lg shadow-sm border border-gray-200", className)}>
+    <div className={cn("bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden", className)}>
       <div className="overflow-x-auto">
         <Table>
-          <TableHeader>
-            <TableRow>
+          <TableHeader className="bg-gradient-to-r from-gray-50 to-gray-100">
+            <TableRow className="border-b border-gray-200">
               {columns.map((column, index) => (
                 <TableHead
                   key={index}
                   className={cn(
-                    column.sortable && "cursor-pointer hover:bg-gray-50 select-none",
+                    "px-6 py-4 text-left text-sm font-semibold text-gray-900 border-r border-gray-200 last:border-r-0",
+                    column.sortable && "cursor-pointer hover:bg-gray-100 select-none transition-colors",
                     column.className
                   )}
                   onClick={() => column.sortable && handleSort(column.key as string)}
                 >
                   <div className="flex items-center justify-between">
-                    {column.header}
-                    {column.sortable && sortConfig?.key === column.key && (
-                      <span className="ml-1">
-                        {sortConfig.direction === 'asc' ? '↑' : '↓'}
-                      </span>
+                    <span>{column.header}</span>
+                    {column.sortable && (
+                      <div className="ml-2">
+                        {getSortIcon(column.key as string)}
+                      </div>
                     )}
                   </div>
                 </TableHead>
@@ -170,7 +190,9 @@ function DataTable<T extends Record<string, any>>({
               <TableRow
                 key={startIndex + rowIndex}
                 className={cn(
-                  onRowClick && "cursor-pointer hover:bg-gray-50"
+                  "border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-25 hover:to-purple-25 transition-all duration-200",
+                  onRowClick && "cursor-pointer",
+                  rowIndex % 2 === 0 ? "bg-white" : "bg-gray-25"
                 )}
                 onClick={() => onRowClick?.(row, startIndex + rowIndex)}
               >
@@ -182,9 +204,14 @@ function DataTable<T extends Record<string, any>>({
                   return (
                     <TableCell
                       key={colIndex}
-                      className={cn(column.className)}
+                      className={cn(
+                        "px-6 py-4 text-sm border-r border-gray-100 last:border-r-0",
+                        column.className
+                      )}
                     >
-                      {column.render ? column.render(value, row, startIndex + rowIndex) : value}
+                      {column.render ? column.render(value, row, startIndex + rowIndex) : (
+                        <span className="text-gray-700">{value}</span>
+                      )}
                     </TableCell>
                   );
                 })}
@@ -195,17 +222,24 @@ function DataTable<T extends Record<string, any>>({
       </div>
 
       {showPagination && totalPages > 1 && (
-        <div className="border-t border-gray-200 px-4 py-3">
+        <div className="border-t border-gray-200 bg-gray-50 px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="text-sm text-gray-700">
-              Showing {startIndex + 1} to {Math.min(startIndex + pageSize, data.length)} of {data.length} results
+            <div className="text-sm text-gray-600">
+              <span className="font-medium">
+                Showing {startIndex + 1} to {Math.min(startIndex + pageSize, data.length)} of {data.length} results
+              </span>
             </div>
             <Pagination>
               <PaginationContent>
                 <PaginationItem>
                   <PaginationPrevious 
                     onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
-                    className={currentPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    className={cn(
+                      "transition-all duration-200",
+                      currentPage === 1 
+                        ? "pointer-events-none opacity-50" 
+                        : "cursor-pointer hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300"
+                    )}
                   />
                 </PaginationItem>
                 
@@ -214,7 +248,12 @@ function DataTable<T extends Record<string, any>>({
                     <PaginationLink
                       onClick={() => handlePageChange(page)}
                       isActive={currentPage === page}
-                      className="cursor-pointer"
+                      className={cn(
+                        "cursor-pointer transition-all duration-200",
+                        currentPage === page 
+                          ? "bg-blue-600 text-white border-blue-600 hover:bg-blue-700" 
+                          : "hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300"
+                      )}
                     >
                       {page}
                     </PaginationLink>
@@ -230,7 +269,12 @@ function DataTable<T extends Record<string, any>>({
                 <PaginationItem>
                   <PaginationNext 
                     onClick={() => handlePageChange(Math.min(totalPages, currentPage + 1))}
-                    className={currentPage === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    className={cn(
+                      "transition-all duration-200",
+                      currentPage === totalPages 
+                        ? "pointer-events-none opacity-50" 
+                        : "cursor-pointer hover:bg-blue-50 hover:text-blue-600 hover:border-blue-300"
+                    )}
                   />
                 </PaginationItem>
               </PaginationContent>

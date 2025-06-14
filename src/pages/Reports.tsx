@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Download, FileText, Users, DollarSign, Calendar, Filter } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import CustomButton from '../components/UI/CustomButton';
-import CustomTable from '../components/UI/CustomTable';
+import DataTable from '../components/UI/DataTable';
 
 const Reports: React.FC = () => {
   const { state, getMonthlyPlansForStudent } = useApp();
@@ -143,25 +143,41 @@ const Reports: React.FC = () => {
   };
 
   const studentColumns = [
-    { key: 'studentId', header: 'Student ID' },
-    { key: 'fullName', header: 'Full Name' },
+    { 
+      key: 'studentId', 
+      header: 'Student ID',
+      render: (value: string) => (
+        <span className="font-mono text-sm bg-gray-100 px-2 py-1 rounded-md">{value}</span>
+      )
+    },
+    { 
+      key: 'fullName', 
+      header: 'Full Name',
+      render: (value: string) => (
+        <span className="font-medium text-gray-900">{value}</span>
+      )
+    },
     { key: 'email', header: 'Email' },
     { key: 'routeName', header: 'Route' },
     { 
       key: 'monthlyFee', 
       header: 'Monthly Fee',
-      render: (value: number) => `$${value}`
+      render: (value: number) => (
+        <span className="font-semibold text-green-600">${value}</span>
+      )
     },
     { 
       key: 'totalPaid', 
       header: 'Total Paid',
-      render: (value: number) => `$${value}`
+      render: (value: number) => (
+        <span className="font-semibold text-blue-600">${value}</span>
+      )
     },
     { 
       key: 'pendingBalance', 
       header: 'Pending Balance',
       render: (value: number) => (
-        <span className={value > 0 ? 'text-danger-600 font-medium' : 'text-success-600'}>
+        <span className={`font-semibold ${value > 0 ? 'text-red-600' : 'text-green-600'}`}>
           ${value}
         </span>
       )
@@ -170,8 +186,8 @@ const Reports: React.FC = () => {
       key: 'status', 
       header: 'Status',
       render: (value: string) => (
-        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-          value === 'active' ? 'bg-success-100 text-success-800' : 'bg-claude-100 text-claude-600'
+        <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+          value === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
         }`}>
           {value}
         </span>
@@ -258,23 +274,24 @@ const Reports: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-claude-900">Reports</h1>
-          <p className="text-claude-600 mt-1">Generate and download comprehensive reports</p>
+          <h1 className="text-3xl font-bold text-gray-900">Reports</h1>
+          <p className="text-gray-600 mt-1">Generate and download comprehensive reports</p>
         </div>
-        <CustomButton onClick={downloadCurrentReport}>
+        <CustomButton onClick={downloadCurrentReport} className="bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700">
           <Download className="h-4 w-4 mr-2" />
           Download Report
         </CustomButton>
       </div>
 
       {/* Report Type Selector */}
-      <div className="bg-white rounded-lg border border-claude-200 p-4">
+      <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
         <div className="flex flex-wrap gap-4 items-center">
           <div className="flex space-x-2">
             <CustomButton
               variant={reportType === 'students' ? 'primary' : 'outline'}
               size="sm"
               onClick={() => setReportType('students')}
+              className={reportType === 'students' ? 'bg-gradient-to-r from-blue-600 to-purple-600' : ''}
             >
               <Users className="h-4 w-4 mr-2" />
               Students Report
@@ -283,6 +300,7 @@ const Reports: React.FC = () => {
               variant={reportType === 'payments' ? 'primary' : 'outline'}
               size="sm"
               onClick={() => setReportType('payments')}
+              className={reportType === 'payments' ? 'bg-gradient-to-r from-blue-600 to-purple-600' : ''}
             >
               <FileText className="h-4 w-4 mr-2" />
               Payments Report
@@ -291,6 +309,7 @@ const Reports: React.FC = () => {
               variant={reportType === 'financial' ? 'primary' : 'outline'}
               size="sm"
               onClick={() => setReportType('financial')}
+              className={reportType === 'financial' ? 'bg-gradient-to-r from-blue-600 to-purple-600' : ''}
             >
               <DollarSign className="h-4 w-4 mr-2" />
               Financial Summary
@@ -299,6 +318,7 @@ const Reports: React.FC = () => {
               variant={reportType === 'monthly-plans' ? 'primary' : 'outline'}
               size="sm"
               onClick={() => setReportType('monthly-plans')}
+              className={reportType === 'monthly-plans' ? 'bg-gradient-to-r from-blue-600 to-purple-600' : ''}
             >
               <Calendar className="h-4 w-4 mr-2" />
               Monthly Plans
@@ -306,20 +326,20 @@ const Reports: React.FC = () => {
           </div>
 
           {reportType === 'payments' && (
-            <div className="flex items-center space-x-2 border-l border-claude-200 pl-4">
-              <Calendar className="h-4 w-4 text-claude-400" />
+            <div className="flex items-center space-x-2 border-l border-gray-200 pl-4">
+              <Calendar className="h-4 w-4 text-gray-400" />
               <input
                 type="date"
                 value={dateRange.from}
                 onChange={(e) => setDateRange(prev => ({ ...prev, from: e.target.value }))}
-                className="input-field text-sm py-1"
+                className="px-3 py-1 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm"
               />
-              <span className="text-claude-500">to</span>
+              <span className="text-gray-500">to</span>
               <input
                 type="date"
                 value={dateRange.to}
                 onChange={(e) => setDateRange(prev => ({ ...prev, to: e.target.value }))}
-                className="input-field text-sm py-1"
+                className="px-3 py-1 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm"
               />
             </div>
           )}
@@ -329,54 +349,56 @@ const Reports: React.FC = () => {
       {/* Financial Summary Cards */}
       {reportType === 'financial' && (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white rounded-lg border border-claude-200 p-6">
+          <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl border border-green-200 p-6 hover:shadow-lg transition-shadow">
             <div className="flex items-center">
-              <DollarSign className="h-8 w-8 text-success-500" />
+              <div className="p-3 bg-green-500 rounded-lg shadow-lg">
+                <DollarSign className="h-6 w-6 text-white" />
+              </div>
               <div className="ml-3">
-                <p className="text-sm font-medium text-claude-600">Total Revenue</p>
-                <p className="text-2xl font-semibold text-claude-900">
+                <p className="text-sm font-medium text-green-700">Total Revenue</p>
+                <p className="text-2xl font-semibold text-green-900">
                   ${financialSummary.totalRevenue.toLocaleString()}
                 </p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white rounded-lg border border-claude-200 p-6">
+          <div className="bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-xl border border-yellow-200 p-6 hover:shadow-lg transition-shadow">
             <div className="flex items-center">
-              <div className="h-8 w-8 bg-warning-500 rounded-full flex items-center justify-center">
-                <span className="text-white font-semibold text-sm">!</span>
+              <div className="p-3 bg-yellow-500 rounded-lg shadow-lg">
+                <span className="text-white font-semibold">!</span>
               </div>
               <div className="ml-3">
-                <p className="text-sm font-medium text-claude-600">Pending Amount</p>
-                <p className="text-2xl font-semibold text-claude-900">
+                <p className="text-sm font-medium text-yellow-700">Pending Amount</p>
+                <p className="text-2xl font-semibold text-yellow-900">
                   ${financialSummary.pendingAmount.toLocaleString()}
                 </p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white rounded-lg border border-claude-200 p-6">
+          <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl border border-blue-200 p-6 hover:shadow-lg transition-shadow">
             <div className="flex items-center">
-              <div className="h-8 w-8 bg-primary-500 rounded-full flex items-center justify-center">
-                <span className="text-white font-semibold text-sm">$</span>
+              <div className="p-3 bg-blue-500 rounded-lg shadow-lg">
+                <span className="text-white font-semibold">$</span>
               </div>
               <div className="ml-3">
-                <p className="text-sm font-medium text-claude-600">Monthly Expected</p>
-                <p className="text-2xl font-semibold text-claude-900">
+                <p className="text-sm font-medium text-blue-700">Monthly Expected</p>
+                <p className="text-2xl font-semibold text-blue-900">
                   ${financialSummary.monthlyExpected.toLocaleString()}
                 </p>
               </div>
             </div>
           </div>
           
-          <div className="bg-white rounded-lg border border-claude-200 p-6">
+          <div className="bg-gradient-to-br from-purple-50 to-purple-100 rounded-xl border border-purple-200 p-6 hover:shadow-lg transition-shadow">
             <div className="flex items-center">
-              <div className="h-8 w-8 bg-purple-500 rounded-full flex items-center justify-center">
-                <span className="text-white font-semibold text-sm">%</span>
+              <div className="p-3 bg-purple-500 rounded-lg shadow-lg">
+                <span className="text-white font-semibold">%</span>
               </div>
               <div className="ml-3">
-                <p className="text-sm font-medium text-claude-600">Collection Rate</p>
-                <p className="text-2xl font-semibold text-claude-900">
+                <p className="text-sm font-medium text-purple-700">Collection Rate</p>
+                <p className="text-2xl font-semibold text-purple-900">
                   {financialSummary.collectionRate}%
                 </p>
               </div>
@@ -390,13 +412,14 @@ const Reports: React.FC = () => {
         {reportType === 'students' && (
           <div>
             <div className="mb-4">
-              <h2 className="text-lg font-semibold text-claude-900">Students Report</h2>
-              <p className="text-claude-600">Complete list of all students with their route assignments and payment status</p>
+              <h2 className="text-xl font-semibold text-gray-900">Students Report</h2>
+              <p className="text-gray-600">Complete list of all students with their route assignments and payment status</p>
             </div>
-            <CustomTable
+            <DataTable
               data={studentReport}
               columns={studentColumns}
               emptyMessage="No students found"
+              pageSize={25}
             />
           </div>
         )}
@@ -404,12 +427,12 @@ const Reports: React.FC = () => {
         {reportType === 'payments' && (
           <div>
             <div className="mb-4">
-              <h2 className="text-lg font-semibold text-claude-900">Payments Report</h2>
-              <p className="text-claude-600">
+              <h2 className="text-xl font-semibold text-gray-900">Payments Report</h2>
+              <p className="text-gray-600">
                 Payment transactions from {new Date(dateRange.from).toLocaleDateString()} to {new Date(dateRange.to).toLocaleDateString()}
               </p>
             </div>
-            <CustomTable
+            <DataTable
               data={paymentReport}
               columns={paymentColumns}
               emptyMessage="No payments found for the selected date range"
@@ -420,10 +443,10 @@ const Reports: React.FC = () => {
         {reportType === 'monthly-plans' && (
           <div>
             <div className="mb-4">
-              <h2 className="text-lg font-semibold text-claude-900">Monthly Plans Report</h2>
-              <p className="text-claude-600">Detailed monthly plan breakdown for each student showing route changes and fees</p>
+              <h2 className="text-xl font-semibold text-gray-900">Monthly Plans Report</h2>
+              <p className="text-gray-600">Detailed monthly plan breakdown for each student showing route changes and fees</p>
             </div>
-            <CustomTable
+            <DataTable
               data={monthlyPlansReport}
               columns={monthlyPlansColumns}
               emptyMessage="No monthly plans found"
@@ -434,8 +457,8 @@ const Reports: React.FC = () => {
         {reportType === 'financial' && (
           <div>
             <div className="mb-4">
-              <h2 className="text-lg font-semibold text-claude-900">Financial Summary</h2>
-              <p className="text-claude-600">Overview of revenue, pending payments, and collection performance</p>
+              <h2 className="text-xl font-semibold text-gray-900">Financial Summary</h2>
+              <p className="text-gray-600">Overview of revenue, pending payments, and collection performance</p>
             </div>
             
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
