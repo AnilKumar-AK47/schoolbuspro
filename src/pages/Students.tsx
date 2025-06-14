@@ -113,7 +113,7 @@ const Students: React.FC = () => {
       header: 'Monthly Fee',
       sortable: true,
       render: (value: number) => (
-        <span className="font-medium">${value}</span>
+        <span className="font-medium">₹{value}</span>
       )
     },
     {
@@ -122,7 +122,7 @@ const Students: React.FC = () => {
       sortable: true,
       render: (value: number) => (
         <span className={`font-medium ${value > 0 ? 'text-red-600' : 'text-green-600'}`}>
-          ${value}
+          ₹{value}
         </span>
       )
     },

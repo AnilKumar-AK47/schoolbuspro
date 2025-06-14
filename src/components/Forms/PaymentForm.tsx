@@ -99,7 +99,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
             <option value="">Choose a student...</option>
             {students.filter(student => student.status === 'active').map(student => (
               <option key={student.id} value={student.id}>
-                {student.fullName} (ID: {student.studentId}) - Balance: ${student.pendingBalance}
+                {student.fullName} (ID: {student.studentId}) - Balance: ₹{student.pendingBalance}
               </option>
             ))}
           </select>
@@ -111,15 +111,15 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
               <div>
                 <p className="font-medium text-claude-700">Route Fee:</p>
-                <p className="text-claude-600">${selectedStudent.routeFee}/month</p>
+                <p className="text-claude-600">₹{selectedStudent.routeFee}/month</p>
               </div>
               <div>
                 <p className="font-medium text-claude-700">Total Paid:</p>
-                <p className="text-success-600">${selectedStudent.totalPaid}</p>
+                <p className="text-success-600">₹{selectedStudent.totalPaid}</p>
               </div>
               <div>
                 <p className="font-medium text-claude-700">Pending Balance:</p>
-                <p className="text-danger-600">${selectedStudent.pendingBalance}</p>
+                <p className="text-danger-600">₹{selectedStudent.pendingBalance}</p>
               </div>
             </div>
           </div>
@@ -127,7 +127,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
 
         <div>
           <label htmlFor="amount" className="block text-sm font-medium text-claude-700 mb-1">
-            Payment Amount ($) *
+            Payment Amount (₹) *
           </label>
           <input
             type="number"
@@ -183,8 +183,8 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
           <h3 className="text-sm font-medium text-primary-800 mb-2">Payment Summary</h3>
           <div className="text-sm text-primary-700">
             <p>Student: <strong>{selectedStudent.fullName}</strong></p>
-            <p>Payment Amount: <strong>${formData.amount}</strong></p>
-            <p>New Balance: <strong>${Math.max(0, selectedStudent.pendingBalance - formData.amount)}</strong></p>
+            <p>Payment Amount: <strong>₹{formData.amount}</strong></p>
+            <p>New Balance: <strong>₹{Math.max(0, selectedStudent.pendingBalance - formData.amount)}</strong></p>
           </div>
         </div>
       )}

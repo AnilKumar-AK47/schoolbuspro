@@ -110,7 +110,7 @@ const Payments: React.FC = () => {
       render: (value: number) => (
         <div className="flex items-center">
           <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full font-semibold text-sm">
-            ${value.toFixed(2)}
+            ₹{value.toFixed(2)}
           </div>
         </div>
       )
@@ -216,7 +216,7 @@ const Payments: React.FC = () => {
             </div>
             <div>
               <p className="text-sm text-blue-700 font-medium">Total Amount</p>
-              <p className="text-2xl font-bold text-blue-900">${getTotalAmount().toFixed(2)}</p>
+              <p className="text-2xl font-bold text-blue-900">₹{getTotalAmount().toFixed(2)}</p>
             </div>
           </div>
         </div>

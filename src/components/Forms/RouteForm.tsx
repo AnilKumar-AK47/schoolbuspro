@@ -1,8 +1,7 @@
-
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Route } from '../../types';
-import Button from '../UI/Button';
+import CustomButton from '../UI/CustomButton';
 
 interface RouteFormProps {
   route?: Route | null;
@@ -221,19 +220,19 @@ const RouteForm: React.FC<RouteFormProps> = ({ route, onClose }) => {
       </div>
 
       <div className="flex justify-end space-x-3 pt-4 border-t border-claude-200">
-        <Button
+        <CustomButton
           type="button"
           variant="outline"
           onClick={onClose}
         >
           Cancel
-        </Button>
-        <Button
+        </CustomButton>
+        <CustomButton
           type="submit"
           loading={loading}
         >
           {route ? 'Update Route' : 'Add Route'}
-        </Button>
+        </CustomButton>
       </div>
     </form>
   );
