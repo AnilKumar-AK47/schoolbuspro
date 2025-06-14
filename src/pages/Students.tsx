@@ -1,8 +1,10 @@
+
 import React, { useState, useMemo } from 'react';
 import { Plus, Edit, Trash2, Search, Filter } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Student } from '../types';
 import CustomButton from '../components/UI/CustomButton';
+import { Button } from '../components/ui/button';
 import Modal from '../components/UI/Modal';
 import CustomTable from '../components/UI/CustomTable';
 import StudentForm from '../components/Forms/StudentForm';
