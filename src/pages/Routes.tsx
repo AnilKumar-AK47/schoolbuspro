@@ -1,0 +1,209 @@
+
+import React, { useState, useMemo } from 'react';
+import { Plus, Edit, Trash2, Search, MapPin } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { Route } from '../types';
+import Button from '../components/UI/Button';
+import Modal from '../components/UI/Modal';
+import Table from '../components/UI/Table';
+import RouteForm from '../components/Forms/RouteForm';
+
+const Routes: React.FC = () => {
+  const { state, dispatch } = useApp();
+  const { routes } = state;
+  
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingRoute, setEditingRoute] = useState<Route | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+
+  const filteredRoutes = useMemo(() => {
+    return routes.filter(route => {
+      const matchesSearch = route.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           route.routeId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           route.startPoint.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           route.endPoint.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const matchesStatus = statusFilter === 'all' || route.status === statusFilter;
+      
+      return matchesSearch && matchesStatus;
+    });
+  }, [routes, searchTerm, statusFilter]);
+
+  const handleAddRoute = () => {
+    setEditingRoute(null);
+    setIsModalOpen(true);
+  };
+
+  const handleEditRoute = (route: Route) => {
+    setEditingRoute(route);
+    setIsModalOpen(true);
+  };
+
+  const handleDeleteRoute = (routeId: string) => {
+    if (window.confirm('Are you sure you want to delete this route?')) {
+      dispatch({ type: 'DELETE_ROUTE', payload: routeId });
+    }
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setEditingRoute(null);
+  };
+
+  const columns = [
+    {
+      key: 'routeId',
+      header: 'Route ID',
+      render: (value: string) => (
+        <span className="font-mono text-sm">{value}</span>
+      )
+    },
+    {
+      key: 'name',
+      header: 'Route Name',
+      render: (value: string) => (
+        <span className="font-medium">{value}</span>
+      )
+    },
+    {
+      key: 'startPoint',
+      header: 'Start Point',
+      render: (value: string) => (
+        <div className="flex items-center">
+          <MapPin className="h-4 w-4 text-success-500 mr-1" />
+          <span className="text-claude-600">{value}</span>
+        </div>
+      )
+    },
+    {
+      key: 'endPoint',
+      header: 'End Point',
+      render: (value: string) => (
+        <div className="flex items-center">
+          <MapPin className="h-4 w-4 text-danger-500 mr-1" />
+          <span className="text-claude-600">{value}</span>
+        </div>
+      )
+    },
+    {
+      key: 'distance',
+      header: 'Distance',
+      render: (value: number | undefined) => (
+        <span className="text-claude-600">
+          {value ? `${value} km` : 'N/A'}
+        </span>
+      )
+    },
+    {
+      key: 'monthlyFee',
+      header: 'Monthly Fee',
+      render: (value: number) => (
+        <span className="font-medium text-success-600">${value}</span>
+      )
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (value: string) => (
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+          value === 'active' ? 'bg-success-100 text-success-800' : 'bg-claude-100 text-claude-600'
+        }`}>
+          {value}
+        </span>
+      )
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (_: any, route: Route) => (
+        <div className="flex space-x-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => handleEditRoute(route)}
+          >
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => handleDeleteRoute(route.id)}
+            className="text-danger-600 hover:text-danger-700 hover:bg-danger-50"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      )
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-claude-900">Routes</h1>
+          <p className="text-claude-600 mt-1">Manage bus routes and pricing</p>
+        </div>
+        <Button onClick={handleAddRoute}>
+          <Plus className="h-4 w-4 mr-2" />
+          Add Route
+        </Button>
+      </div>
+
+      {/* Filters */}
+      <div className="bg-white rounded-lg border border-claude-200 p-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-claude-400" />
+            <input
+              type="text"
+              placeholder="Search routes..."
+              className="pl-10 input-field"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          
+          <select
+            className="input-field"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+
+          <div className="flex items-center text-sm text-claude-600">
+            <span className="font-medium mr-2">Total Routes:</span>
+            <span>{filteredRoutes.length}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Routes Table */}
+      <Table
+        data={filteredRoutes}
+        columns={columns}
+        emptyMessage="No routes found"
+      />
+
+      {/* Add/Edit Route Modal */}
+      <Modal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        title={editingRoute ? 'Edit Route' : 'Add New Route'}
+        size="lg"
+      >
+        <RouteForm
+          route={editingRoute}
+          onClose={handleCloseModal}
+        />
+      </Modal>
+    </div>
+  );
+};
+
+export default Routes;

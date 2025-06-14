@@ -1,0 +1,94 @@
+
+export interface Student {
+  id: string;
+  fullName: string;
+  studentId: string;
+  email: string;
+  phone: string;
+  address: string;
+  emergencyContact: {
+    name: string;
+    phone: string;
+    relationship: string;
+  };
+  assignedRouteId: string | null;
+  routeFee: number;
+  totalPaid: number;
+  pendingBalance: number;
+  status: 'active' | 'inactive';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Route {
+  id: string;
+  name: string;
+  routeId: string;
+  startPoint: string;
+  endPoint: string;
+  monthlyFee: number;
+  distance?: number;
+  intermediateStops?: string[];
+  status: 'active' | 'inactive';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Bus {
+  id: string;
+  busId: string;
+  driverName: string;
+  driverPhone: string;
+  capacity: number;
+  assignedRoutes: string[];
+  maintenanceStatus: 'good' | 'needs_service' | 'in_service';
+  lastMaintenance?: string;
+  nextMaintenance?: string;
+  status: 'active' | 'inactive';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Payment {
+  id: string;
+  transactionId: string;
+  studentId: string;
+  studentName: string;
+  amount: number;
+  paymentDate: string;
+  paymentMethod: 'cash' | 'online' | 'bank_transfer' | 'check';
+  routeId: string;
+  routeFee: number;
+  status: 'completed' | 'pending' | 'failed';
+  description?: string;
+  createdAt: string;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: 'admin' | 'parent' | 'student';
+  studentId?: string; // For parent/student roles
+  createdAt: string;
+}
+
+export interface DashboardStats {
+  totalStudents: number;
+  activeRoutes: number;
+  totalBuses: number;
+  pendingPayments: number;
+  totalRevenue: number;
+  monthlyRevenue: number;
+}
+
+export interface FilterOptions {
+  search?: string;
+  status?: string;
+  route?: string;
+  paymentStatus?: string;
+  dateRange?: {
+    from: string;
+    to: string;
+  };
+}

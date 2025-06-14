@@ -1,0 +1,225 @@
+
+import React, { useState, useMemo } from 'react';
+import { Plus, Edit, Trash2, Search, Filter } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { Student } from '../types';
+import Button from '../components/UI/Button';
+import Modal from '../components/UI/Modal';
+import Table from '../components/UI/Table';
+import StudentForm from '../components/Forms/StudentForm';
+
+const Students: React.FC = () => {
+  const { state, dispatch } = useApp();
+  const { students, routes } = state;
+  
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [routeFilter, setRouteFilter] = useState<string>('all');
+
+  const filteredStudents = useMemo(() => {
+    return students.filter(student => {
+      const matchesSearch = student.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           student.studentId.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           student.email.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const matchesStatus = statusFilter === 'all' || student.status === statusFilter;
+      const matchesRoute = routeFilter === 'all' || student.assignedRouteId === routeFilter;
+      
+      return matchesSearch && matchesStatus && matchesRoute;
+    });
+  }, [students, searchTerm, statusFilter, routeFilter]);
+
+  const handleAddStudent = () => {
+    setEditingStudent(null);
+    setIsModalOpen(true);
+  };
+
+  const handleEditStudent = (student: Student) => {
+    setEditingStudent(student);
+    setIsModalOpen(true);
+  };
+
+  const handleDeleteStudent = (studentId: string) => {
+    if (window.confirm('Are you sure you want to delete this student?')) {
+      dispatch({ type: 'DELETE_STUDENT', payload: studentId });
+    }
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setEditingStudent(null);
+  };
+
+  const getRouteName = (routeId: string | null) => {
+    if (!routeId) return 'No Route Assigned';
+    const route = routes.find(r => r.id === routeId);
+    return route ? route.name : 'Unknown Route';
+  };
+
+  const columns = [
+    {
+      key: 'studentId',
+      header: 'Student ID',
+      render: (value: string) => (
+        <span className="font-mono text-sm">{value}</span>
+      )
+    },
+    {
+      key: 'fullName',
+      header: 'Full Name',
+      render: (value: string) => (
+        <span className="font-medium">{value}</span>
+      )
+    },
+    {
+      key: 'email',
+      header: 'Email',
+      render: (value: string) => (
+        <span className="text-claude-600">{value}</span>
+      )
+    },
+    {
+      key: 'assignedRouteId',
+      header: 'Assigned Route',
+      render: (value: string | null) => (
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+          value ? 'bg-success-100 text-success-800' : 'bg-claude-100 text-claude-600'
+        }`}>
+          {getRouteName(value)}
+        </span>
+      )
+    },
+    {
+      key: 'routeFee',
+      header: 'Monthly Fee',
+      render: (value: number) => (
+        <span className="font-medium">${value}</span>
+      )
+    },
+    {
+      key: 'pendingBalance',
+      header: 'Pending Balance',
+      render: (value: number) => (
+        <span className={`font-medium ${value > 0 ? 'text-danger-600' : 'text-success-600'}`}>
+          ${value}
+        </span>
+      )
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (value: string) => (
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+          value === 'active' ? 'bg-success-100 text-success-800' : 'bg-claude-100 text-claude-600'
+        }`}>
+          {value}
+        </span>
+      )
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (_: any, student: Student) => (
+        <div className="flex space-x-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => handleEditStudent(student)}
+          >
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => handleDeleteStudent(student.id)}
+            className="text-danger-600 hover:text-danger-700 hover:bg-danger-50"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </div>
+      )
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-claude-900">Students</h1>
+          <p className="text-claude-600 mt-1">Manage student profiles and route assignments</p>
+        </div>
+        <Button onClick={handleAddStudent}>
+          <Plus className="h-4 w-4 mr-2" />
+          Add Student
+        </Button>
+      </div>
+
+      {/* Filters */}
+      <div className="bg-white rounded-lg border border-claude-200 p-4">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-claude-400" />
+            <input
+              type="text"
+              placeholder="Search students..."
+              className="pl-10 input-field"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          
+          <select
+            className="input-field"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="all">All Status</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+          
+          <select
+            className="input-field"
+            value={routeFilter}
+            onChange={(e) => setRouteFilter(e.target.value)}
+          >
+            <option value="all">All Routes</option>
+            {routes.map(route => (
+              <option key={route.id} value={route.id}>{route.name}</option>
+            ))}
+          </select>
+          
+          <Button variant="outline" className="flex items-center">
+            <Filter className="h-4 w-4 mr-2" />
+            Advanced Filters
+          </Button>
+        </div>
+      </div>
+
+      {/* Students Table */}
+      <Table
+        data={filteredStudents}
+        columns={columns}
+        emptyMessage="No students found"
+      />
+
+      {/* Add/Edit Student Modal */}
+      <Modal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        title={editingStudent ? 'Edit Student' : 'Add New Student'}
+        size="lg"
+      >
+        <StudentForm
+          student={editingStudent}
+          onClose={handleCloseModal}
+        />
+      </Modal>
+    </div>
+  );
+};
+
+export default Students;

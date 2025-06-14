@@ -1,0 +1,267 @@
+
+import React, { useState, useEffect } from 'react';
+import { useApp } from '../../context/AppContext';
+import { Bus } from '../../types';
+import Button from '../UI/Button';
+
+interface BusFormProps {
+  bus?: Bus | null;
+  onClose: () => void;
+}
+
+const BusForm: React.FC<BusFormProps> = ({ bus, onClose }) => {
+  const { state, dispatch } = useApp();
+  const { routes } = state;
+  
+  const [formData, setFormData] = useState({
+    busId: '',
+    driverName: '',
+    driverPhone: '',
+    capacity: 0,
+    assignedRoutes: [] as string[],
+    maintenanceStatus: 'good' as 'good' | 'needs_service' | 'in_service',
+    lastMaintenance: '',
+    nextMaintenance: '',
+    status: 'active' as 'active' | 'inactive',
+  });
+
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (bus) {
+      setFormData({
+        busId: bus.busId,
+        driverName: bus.driverName,
+        driverPhone: bus.driverPhone,
+        capacity: bus.capacity,
+        assignedRoutes: bus.assignedRoutes,
+        maintenanceStatus: bus.maintenanceStatus,
+        lastMaintenance: bus.lastMaintenance ? bus.lastMaintenance.split('T')[0] : '',
+        nextMaintenance: bus.nextMaintenance ? bus.nextMaintenance.split('T')[0] : '',
+        status: bus.status,
+      });
+    }
+  }, [bus]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const busData: Bus = {
+        id: bus?.id || Date.now().toString(),
+        busId: formData.busId,
+        driverName: formData.driverName,
+        driverPhone: formData.driverPhone,
+        capacity: formData.capacity,
+        assignedRoutes: formData.assignedRoutes,
+        maintenanceStatus: formData.maintenanceStatus,
+        lastMaintenance: formData.lastMaintenance ? `${formData.lastMaintenance}T00:00:00Z` : undefined,
+        nextMaintenance: formData.nextMaintenance ? `${formData.nextMaintenance}T00:00:00Z` : undefined,
+        status: formData.status,
+        createdAt: bus?.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+
+      if (bus) {
+        dispatch({ type: 'UPDATE_BUS', payload: busData });
+      } else {
+        dispatch({ type: 'ADD_BUS', payload: busData });
+      }
+
+      onClose();
+    } catch (error) {
+      console.error('Error saving bus:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: name === 'capacity' ? parseInt(value) || 0 : value
+    }));
+  };
+
+  const handleRouteChange = (routeId: string, checked: boolean) => {
+    setFormData(prev => ({
+      ...prev,
+      assignedRoutes: checked
+        ? [...prev.assignedRoutes, routeId]
+        : prev.assignedRoutes.filter(id => id !== routeId)
+    }));
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="busId" className="block text-sm font-medium text-claude-700 mb-1">
+            Bus ID *
+          </label>
+          <input
+            type="text"
+            id="busId"
+            name="busId"
+            required
+            className="input-field"
+            value={formData.busId}
+            onChange={handleChange}
+            placeholder="Enter bus ID"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="capacity" className="block text-sm font-medium text-claude-700 mb-1">
+            Capacity (seats) *
+          </label>
+          <input
+            type="number"
+            id="capacity"
+            name="capacity"
+            required
+            min="1"
+            className="input-field"
+            value={formData.capacity}
+            onChange={handleChange}
+            placeholder="Enter capacity"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="driverName" className="block text-sm font-medium text-claude-700 mb-1">
+            Driver Name *
+          </label>
+          <input
+            type="text"
+            id="driverName"
+            name="driverName"
+            required
+            className="input-field"
+            value={formData.driverName}
+            onChange={handleChange}
+            placeholder="Enter driver name"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="driverPhone" className="block text-sm font-medium text-claude-700 mb-1">
+            Driver Phone *
+          </label>
+          <input
+            type="tel"
+            id="driverPhone"
+            name="driverPhone"
+            required
+            className="input-field"
+            value={formData.driverPhone}
+            onChange={handleChange}
+            placeholder="Enter driver phone"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-claude-700 mb-3">
+          Assigned Routes
+        </label>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-32 overflow-y-auto border border-claude-200 rounded-lg p-3">
+          {routes.filter(route => route.status === 'active').map(route => (
+            <label key={route.id} className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                checked={formData.assignedRoutes.includes(route.id)}
+                onChange={(e) => handleRouteChange(route.id, e.target.checked)}
+                className="rounded border-claude-300 text-primary-600 focus:ring-primary-500"
+              />
+              <span className="text-sm text-claude-700">{route.name}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="maintenanceStatus" className="block text-sm font-medium text-claude-700 mb-1">
+            Maintenance Status
+          </label>
+          <select
+            id="maintenanceStatus"
+            name="maintenanceStatus"
+            className="input-field"
+            value={formData.maintenanceStatus}
+            onChange={handleChange}
+          >
+            <option value="good">Good Condition</option>
+            <option value="needs_service">Needs Service</option>
+            <option value="in_service">In Service</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="status" className="block text-sm font-medium text-claude-700 mb-1">
+            Status
+          </label>
+          <select
+            id="status"
+            name="status"
+            className="input-field"
+            value={formData.status}
+            onChange={handleChange}
+          >
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="lastMaintenance" className="block text-sm font-medium text-claude-700 mb-1">
+            Last Maintenance
+          </label>
+          <input
+            type="date"
+            id="lastMaintenance"
+            name="lastMaintenance"
+            className="input-field"
+            value={formData.lastMaintenance}
+            onChange={handleChange}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="nextMaintenance" className="block text-sm font-medium text-claude-700 mb-1">
+            Next Maintenance
+          </label>
+          <input
+            type="date"
+            id="nextMaintenance"
+            name="nextMaintenance"
+            className="input-field"
+            value={formData.nextMaintenance}
+            onChange={handleChange}
+          />
+        </div>
+      </div>
+
+      <div className="flex justify-end space-x-3 pt-4 border-t border-claude-200">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onClose}
+        >
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          loading={loading}
+        >
+          {bus ? 'Update Bus' : 'Add Bus'}
+        </Button>
+      </div>
+    </form>
+  );
+};
+
+export default BusForm;
