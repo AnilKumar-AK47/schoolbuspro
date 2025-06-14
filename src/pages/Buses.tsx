@@ -1,10 +1,11 @@
+
 import React, { useState, useMemo } from 'react';
 import { Plus, Edit, Trash2, Search, Bus as BusIcon, User, Phone } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Bus } from '../types';
-import Button from '../components/UI/Button';
+import CustomButton from '../components/UI/CustomButton';
 import Modal from '../components/UI/Modal';
-import { Table } from '../components/ui/table';
+import CustomTable from '../components/UI/CustomTable';
 import BusForm from '../components/Forms/BusForm';
 
 const Buses: React.FC = () => {
@@ -127,21 +128,21 @@ const Buses: React.FC = () => {
       header: 'Actions',
       render: (_: any, bus: Bus) => (
         <div className="flex space-x-2">
-          <Button
+          <CustomButton
             variant="ghost"
             size="sm"
             onClick={() => handleEditBus(bus)}
           >
             <Edit className="h-4 w-4" />
-          </Button>
-          <Button
+          </CustomButton>
+          <CustomButton
             variant="ghost"
             size="sm"
             onClick={() => handleDeleteBus(bus.id)}
             className="text-danger-600 hover:text-danger-700 hover:bg-danger-50"
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </CustomButton>
         </div>
       )
     },
@@ -155,10 +156,10 @@ const Buses: React.FC = () => {
           <h1 className="text-2xl font-bold text-claude-900">Buses</h1>
           <p className="text-claude-600 mt-1">Manage bus fleet and driver assignments</p>
         </div>
-        <Button onClick={handleAddBus}>
+        <CustomButton onClick={handleAddBus}>
           <Plus className="h-4 w-4 mr-2" />
           Add Bus
-        </Button>
+        </CustomButton>
       </div>
 
       {/* Filters */}
@@ -199,7 +200,7 @@ const Buses: React.FC = () => {
       </div>
 
       {/* Buses Table */}
-      <Table
+      <CustomTable
         data={filteredBuses}
         columns={columns}
         emptyMessage="No buses found"

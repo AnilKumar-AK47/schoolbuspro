@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Payment, Student } from '../../types';
-import Button from '../UI/Button';
+import CustomButton from '../UI/CustomButton';
 
 interface PaymentFormProps {
   preSelectedStudent?: Student | null;
@@ -190,20 +190,20 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
       )}
 
       <div className="flex justify-end space-x-3 pt-4 border-t border-claude-200">
-        <Button
+        <CustomButton
           type="button"
           variant="outline"
           onClick={onClose}
         >
           Cancel
-        </Button>
-        <Button
+        </CustomButton>
+        <CustomButton
           type="submit"
           loading={loading}
           disabled={!formData.studentId || formData.amount <= 0}
         >
           Record Payment
-        </Button>
+        </CustomButton>
       </div>
     </form>
   );

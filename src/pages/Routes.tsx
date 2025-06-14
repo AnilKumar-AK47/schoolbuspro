@@ -2,9 +2,9 @@ import React, { useState, useMemo } from 'react';
 import { Plus, Edit, Trash2, Search, MapPin, DollarSign } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Route } from '../types';
-import Button from '../components/UI/Button';
+import CustomButton from '../components/UI/CustomButton';
 import Modal from '../components/UI/Modal';
-import { Table } from '../components/ui/table';
+import CustomTable from '../components/UI/CustomTable';
 import RouteForm from '../components/Forms/RouteForm';
 
 const Routes: React.FC = () => {
@@ -117,21 +117,21 @@ const Routes: React.FC = () => {
       header: 'Actions',
       render: (_: any, route: Route) => (
         <div className="flex space-x-2">
-          <Button
+          <CustomButton
             variant="ghost"
             size="sm"
             onClick={() => handleEditRoute(route)}
           >
             <Edit className="h-4 w-4" />
-          </Button>
-          <Button
+          </CustomButton>
+          <CustomButton
             variant="ghost"
             size="sm"
             onClick={() => handleDeleteRoute(route.id)}
             className="text-danger-600 hover:text-danger-700 hover:bg-danger-50"
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </CustomButton>
         </div>
       )
     },
@@ -145,10 +145,10 @@ const Routes: React.FC = () => {
           <h1 className="text-2xl font-bold text-claude-900">Routes</h1>
           <p className="text-claude-600 mt-1">Manage bus routes and pricing</p>
         </div>
-        <Button onClick={handleAddRoute}>
+        <CustomButton onClick={handleAddRoute}>
           <Plus className="h-4 w-4 mr-2" />
           Add Route
-        </Button>
+        </CustomButton>
       </div>
 
       {/* Filters */}
@@ -183,7 +183,7 @@ const Routes: React.FC = () => {
       </div>
 
       {/* Routes Table */}
-      <Table
+      <CustomTable
         data={filteredRoutes}
         columns={columns}
         emptyMessage="No routes found"
