@@ -1,6 +1,5 @@
-
 import React, { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, Filter, CreditCard } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, Filter, CreditCard, Upload } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Student } from '../types';
 import CustomButton from '../components/UI/CustomButton';
@@ -9,6 +8,7 @@ import Modal from '../components/UI/Modal';
 import DataTable from '../components/UI/DataTable';
 import StudentForm from '../components/Forms/StudentForm';
 import PaymentForm from '../components/Forms/PaymentForm';
+import CSVUpload from '../components/Forms/CSVUpload';
 
 const Students: React.FC = () => {
   const { state, dispatch } = useApp();
@@ -16,6 +16,7 @@ const Students: React.FC = () => {
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [paymentStudent, setPaymentStudent] = useState<Student | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -71,6 +72,59 @@ const Students: React.FC = () => {
     const route = routes.find(r => r.id === routeId);
     return route ? route.name : 'Unknown Route';
   };
+
+  const handleBulkUpload = async (csvData: any[]) => {
+    try {
+      const studentsToAdd: Student[] = csvData.map(row => {
+        const assignedRoute = routes.find(r => r.name === row.routeName || r.routeId === row.routeId);
+        const routeFee = assignedRoute ? assignedRoute.monthlyFee : 0;
+        
+        return {
+          id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+          fullName: row.fullName,
+          studentId: row.studentId,
+          email: row.email,
+          phone: row.phone,
+          address: row.address || '',
+          emergencyContact: {
+            name: row.emergencyContactName || '',
+            phone: row.emergencyContactPhone || '',
+            relationship: row.emergencyContactRelationship || '',
+          },
+          assignedRouteId: assignedRoute?.id || null,
+          routeFee,
+          totalPaid: 0,
+          pendingBalance: routeFee,
+          status: (row.status as 'active' | 'inactive') || 'active',
+          routeChangeHistory: [],
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+      });
+
+      studentsToAdd.forEach(student => {
+        dispatch({ type: 'ADD_STUDENT', payload: student });
+      });
+
+      console.log(`Successfully uploaded ${studentsToAdd.length} students`);
+    } catch (error) {
+      console.error('Error processing bulk upload:', error);
+      throw error;
+    }
+  };
+
+  const csvTemplateHeaders = [
+    'fullName',
+    'studentId', 
+    'email',
+    'phone',
+    'address',
+    'emergencyContactName',
+    'emergencyContactPhone',
+    'emergencyContactRelationship',
+    'routeName',
+    'status'
+  ];
 
   const columns = [
     {
@@ -180,10 +234,16 @@ const Students: React.FC = () => {
           <h1 className="text-2xl font-bold text-gray-900">Students</h1>
           <p className="text-gray-600 mt-1">Manage student profiles and route assignments</p>
         </div>
-        <CustomButton onClick={handleAddStudent}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Student
-        </CustomButton>
+        <div className="flex space-x-3">
+          <CustomButton variant="outline" onClick={() => setIsBulkUploadOpen(true)}>
+            <Upload className="h-4 w-4 mr-2" />
+            Bulk Upload
+          </CustomButton>
+          <CustomButton onClick={handleAddStudent}>
+            <Plus className="h-4 w-4 mr-2" />
+            Add Student
+          </CustomButton>
+        </div>
       </div>
 
       {/* Filters */}
@@ -260,6 +320,21 @@ const Students: React.FC = () => {
         <PaymentForm
           preSelectedStudent={paymentStudent}
           onClose={handleClosePaymentModal}
+        />
+      </Modal>
+
+      {/* Bulk Upload Modal */}
+      <Modal
+        isOpen={isBulkUploadOpen}
+        onClose={() => setIsBulkUploadOpen(false)}
+        title="Bulk Upload Students"
+        size="lg"
+      >
+        <CSVUpload
+          onUpload={handleBulkUpload}
+          templateHeaders={csvTemplateHeaders}
+          entityType="students"
+          onClose={() => setIsBulkUploadOpen(false)}
         />
       </Modal>
     </div>

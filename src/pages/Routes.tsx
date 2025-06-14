@@ -1,17 +1,19 @@
 import React, { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, MapPin } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, MapPin, Upload } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Route } from '../types';
 import CustomButton from '../components/UI/CustomButton';
 import Modal from '../components/UI/Modal';
 import DataTable from '../components/UI/DataTable';
 import RouteForm from '../components/Forms/RouteForm';
+import CSVUpload from '../components/Forms/CSVUpload';
 
 const Routes: React.FC = () => {
   const { state, dispatch } = useApp();
   const { routes } = state;
   
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   const [editingRoute, setEditingRoute] = useState<Route | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -49,6 +51,44 @@ const Routes: React.FC = () => {
     setIsModalOpen(false);
     setEditingRoute(null);
   };
+
+  const handleBulkUpload = async (csvData: any[]) => {
+    try {
+      const routesToAdd: Route[] = csvData.map(row => ({
+        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+        name: row.name,
+        routeId: row.routeId,
+        startPoint: row.startPoint,
+        endPoint: row.endPoint,
+        monthlyFee: parseFloat(row.monthlyFee) || 0,
+        distance: row.distance ? parseFloat(row.distance) : undefined,
+        intermediateStops: row.intermediateStops ? row.intermediateStops.split(',').map((s: string) => s.trim()) : undefined,
+        status: (row.status as 'active' | 'inactive') || 'active',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      }));
+
+      routesToAdd.forEach(route => {
+        dispatch({ type: 'ADD_ROUTE', payload: route });
+      });
+
+      console.log(`Successfully uploaded ${routesToAdd.length} routes`);
+    } catch (error) {
+      console.error('Error processing bulk upload:', error);
+      throw error;
+    }
+  };
+
+  const csvTemplateHeaders = [
+    'name',
+    'routeId',
+    'startPoint',
+    'endPoint',
+    'monthlyFee',
+    'distance',
+    'intermediateStops',
+    'status'
+  ];
 
   const columns = [
     {
@@ -102,7 +142,7 @@ const Routes: React.FC = () => {
       header: 'Monthly Fee',
       sortable: true,
       render: (value: number) => (
-        <span className="font-medium text-green-600">${value}</span>
+        <span className="font-medium text-green-600">₹{value}</span>
       )
     },
     {
@@ -150,10 +190,16 @@ const Routes: React.FC = () => {
           <h1 className="text-2xl font-bold text-gray-900">Routes</h1>
           <p className="text-gray-600 mt-1">Manage bus routes and pricing</p>
         </div>
-        <CustomButton onClick={handleAddRoute}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Route
-        </CustomButton>
+        <div className="flex space-x-3">
+          <CustomButton variant="outline" onClick={() => setIsBulkUploadOpen(true)}>
+            <Upload className="h-4 w-4 mr-2" />
+            Bulk Upload
+          </CustomButton>
+          <CustomButton onClick={handleAddRoute}>
+            <Plus className="h-4 w-4 mr-2" />
+            Add Route
+          </CustomButton>
+        </div>
       </div>
 
       {/* Filters */}
@@ -205,6 +251,21 @@ const Routes: React.FC = () => {
         <RouteForm
           route={editingRoute}
           onClose={handleCloseModal}
+        />
+      </Modal>
+
+      {/* Bulk Upload Modal */}
+      <Modal
+        isOpen={isBulkUploadOpen}
+        onClose={() => setIsBulkUploadOpen(false)}
+        title="Bulk Upload Routes"
+        size="lg"
+      >
+        <CSVUpload
+          onUpload={handleBulkUpload}
+          templateHeaders={csvTemplateHeaders}
+          entityType="routes"
+          onClose={() => setIsBulkUploadOpen(false)}
         />
       </Modal>
     </div>

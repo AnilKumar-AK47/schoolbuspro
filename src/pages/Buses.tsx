@@ -1,18 +1,19 @@
-
 import React, { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, User, Phone } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, User, Phone, Upload } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Bus } from '../types';
 import CustomButton from '../components/UI/CustomButton';
 import Modal from '../components/UI/Modal';
 import DataTable from '../components/UI/DataTable';
 import BusForm from '../components/Forms/BusForm';
+import CSVUpload from '../components/Forms/CSVUpload';
 
 const Buses: React.FC = () => {
   const { state, dispatch } = useApp();
   const { buses } = state;
   
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   const [editingBus, setEditingBus] = useState<Bus | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -50,6 +51,46 @@ const Buses: React.FC = () => {
     setIsModalOpen(false);
     setEditingBus(null);
   };
+
+  const handleBulkUpload = async (csvData: any[]) => {
+    try {
+      const busesToAdd: Bus[] = csvData.map(row => ({
+        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+        busId: row.busId,
+        driverName: row.driverName,
+        driverPhone: row.driverPhone,
+        capacity: parseInt(row.capacity) || 0,
+        assignedRoutes: row.assignedRoutes ? row.assignedRoutes.split(',').map((s: string) => s.trim()) : [],
+        maintenanceStatus: (row.maintenanceStatus as 'good' | 'needs_service' | 'in_service') || 'good',
+        lastMaintenance: row.lastMaintenance ? `${row.lastMaintenance}T00:00:00Z` : undefined,
+        nextMaintenance: row.nextMaintenance ? `${row.nextMaintenance}T00:00:00Z` : undefined,
+        status: (row.status as 'active' | 'inactive') || 'active',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      }));
+
+      busesToAdd.forEach(bus => {
+        dispatch({ type: 'ADD_BUS', payload: bus });
+      });
+
+      console.log(`Successfully uploaded ${busesToAdd.length} buses`);
+    } catch (error) {
+      console.error('Error processing bulk upload:', error);
+      throw error;
+    }
+  };
+
+  const csvTemplateHeaders = [
+    'busId',
+    'driverName',
+    'driverPhone',
+    'capacity',
+    'assignedRoutes',
+    'maintenanceStatus',
+    'lastMaintenance',
+    'nextMaintenance',
+    'status'
+  ];
 
   const columns = [
     {
@@ -161,10 +202,16 @@ const Buses: React.FC = () => {
           <h1 className="text-2xl font-bold text-gray-900">Buses</h1>
           <p className="text-gray-600 mt-1">Manage bus fleet and driver assignments</p>
         </div>
-        <CustomButton onClick={handleAddBus}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Bus
-        </CustomButton>
+        <div className="flex space-x-3">
+          <CustomButton variant="outline" onClick={() => setIsBulkUploadOpen(true)}>
+            <Upload className="h-4 w-4 mr-2" />
+            Bulk Upload
+          </CustomButton>
+          <CustomButton onClick={handleAddBus}>
+            <Plus className="h-4 w-4 mr-2" />
+            Add Bus
+          </CustomButton>
+        </div>
       </div>
 
       {/* Filters */}
@@ -222,6 +269,21 @@ const Buses: React.FC = () => {
         <BusForm
           bus={editingBus}
           onClose={handleCloseModal}
+        />
+      </Modal>
+
+      {/* Bulk Upload Modal */}
+      <Modal
+        isOpen={isBulkUploadOpen}
+        onClose={() => setIsBulkUploadOpen(false)}
+        title="Bulk Upload Buses"
+        size="lg"
+      >
+        <CSVUpload
+          onUpload={handleBulkUpload}
+          templateHeaders={csvTemplateHeaders}
+          entityType="buses"
+          onClose={() => setIsBulkUploadOpen(false)}
         />
       </Modal>
     </div>

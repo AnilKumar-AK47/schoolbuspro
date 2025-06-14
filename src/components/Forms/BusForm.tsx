@@ -1,8 +1,7 @@
-
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Bus } from '../../types';
-import Button from '../UI/Button';
+import CustomButton from '../UI/CustomButton';
 
 interface BusFormProps {
   bus?: Bus | null;
@@ -246,19 +245,19 @@ const BusForm: React.FC<BusFormProps> = ({ bus, onClose }) => {
       </div>
 
       <div className="flex justify-end space-x-3 pt-4 border-t border-claude-200">
-        <Button
+        <CustomButton
           type="button"
           variant="outline"
           onClick={onClose}
         >
           Cancel
-        </Button>
-        <Button
+        </CustomButton>
+        <CustomButton
           type="submit"
           loading={loading}
         >
           {bus ? 'Update Bus' : 'Add Bus'}
-        </Button>
+        </CustomButton>
       </div>
     </form>
   );
