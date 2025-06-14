@@ -2,11 +2,12 @@
 import React from 'react';
 import { Users, MapPin, Bus, CreditCard, TrendingUp, AlertCircle } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useAuthContext } from '../components/Auth/AuthContext';
 
 const Dashboard: React.FC = () => {
   const { getDashboardStats, state } = useApp();
+  const { profile } = useAuthContext();
   const stats = getDashboardStats();
-  const { user } = state;
 
   const StatCard: React.FC<{
     title: string;
@@ -44,7 +45,7 @@ const Dashboard: React.FC = () => {
     <div className="space-y-6">
       {/* Welcome Header */}
       <div className="bg-gradient-to-r from-primary-500 to-purple-600 rounded-xl p-6 text-white">
-        <h1 className="text-2xl font-bold">Welcome back, {user?.name}!</h1>
+        <h1 className="text-2xl font-bold">Welcome back, {profile?.full_name || 'User'}!</h1>
         <p className="text-primary-100 mt-1">
           Here's what's happening with your school bus system today.
         </p>
@@ -136,43 +137,41 @@ const Dashboard: React.FC = () => {
       </div>
 
       {/* Quick Actions */}
-      {user?.role === 'admin' && (
-        <div className="card">
-          <h2 className="text-lg font-semibold text-claude-900 mb-4">Quick Actions</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <a
-              href="/students"
-              className="flex items-center p-4 border border-claude-200 rounded-lg hover:bg-claude-50 transition-colors"
-            >
-              <Users className="h-8 w-8 text-primary-500 mr-3" />
-              <div>
-                <p className="font-medium text-claude-900">Manage Students</p>
-                <p className="text-sm text-claude-500">Add, edit, or view student profiles</p>
-              </div>
-            </a>
-            <a
-              href="/routes"
-              className="flex items-center p-4 border border-claude-200 rounded-lg hover:bg-claude-50 transition-colors"
-            >
-              <MapPin className="h-8 w-8 text-success-500 mr-3" />
-              <div>
-                <p className="font-medium text-claude-900">Manage Routes</p>
-                <p className="text-sm text-claude-500">Configure bus routes and pricing</p>
-              </div>
-            </a>
-            <a
-              href="/reports"
-              className="flex items-center p-4 border border-claude-200 rounded-lg hover:bg-claude-50 transition-colors"
-            >
-              <CreditCard className="h-8 w-8 text-purple-500 mr-3" />
-              <div>
-                <p className="font-medium text-claude-900">Generate Reports</p>
-                <p className="text-sm text-claude-500">Download payment and student reports</p>
-              </div>
-            </a>
-          </div>
+      <div className="card">
+        <h2 className="text-lg font-semibold text-claude-900 mb-4">Quick Actions</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <a
+            href="/students"
+            className="flex items-center p-4 border border-claude-200 rounded-lg hover:bg-claude-50 transition-colors"
+          >
+            <Users className="h-8 w-8 text-primary-500 mr-3" />
+            <div>
+              <p className="font-medium text-claude-900">Manage Students</p>
+              <p className="text-sm text-claude-500">Add, edit, or view student profiles</p>
+            </div>
+          </a>
+          <a
+            href="/routes"
+            className="flex items-center p-4 border border-claude-200 rounded-lg hover:bg-claude-50 transition-colors"
+          >
+            <MapPin className="h-8 w-8 text-success-500 mr-3" />
+            <div>
+              <p className="font-medium text-claude-900">Manage Routes</p>
+              <p className="text-sm text-claude-500">Configure bus routes and pricing</p>
+            </div>
+          </a>
+          <a
+            href="/reports"
+            className="flex items-center p-4 border border-claude-200 rounded-lg hover:bg-claude-50 transition-colors"
+          >
+            <CreditCard className="h-8 w-8 text-purple-500 mr-3" />
+            <div>
+              <p className="font-medium text-claude-900">Generate Reports</p>
+              <p className="text-sm text-claude-500">Download payment and student reports</p>
+            </div>
+          </a>
         </div>
-      )}
+      </div>
     </div>
   );
 };
