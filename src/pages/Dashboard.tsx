@@ -1,13 +1,28 @@
 
 import React from 'react';
 import { Users, MapPin, Bus, CreditCard, TrendingUp, AlertCircle } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useDatabase } from '../hooks/useDatabase';
 import { useAuthContext } from '../components/Auth/AuthContext';
 
 const Dashboard: React.FC = () => {
-  const { getDashboardStats, state } = useApp();
+  const { students, routes, buses, payments, branches } = useDatabase();
   const { profile } = useAuthContext();
-  const stats = getDashboardStats();
+
+  // Calculate dashboard stats from real data
+  const totalStudents = students.filter(student => student.status === 'active').length;
+  const activeRoutes = routes.filter(route => route.status === 'active').length;
+  const totalBuses = buses.length;
+  
+  const currentMonth = new Date().getMonth();
+  const currentYear = new Date().getFullYear();
+  const monthlyRevenue = payments
+    .filter(payment => {
+      const paymentDate = new Date(payment.paymentDate);
+      return paymentDate.getMonth() === currentMonth && 
+             paymentDate.getFullYear() === currentYear &&
+             payment.status === 'completed';
+    })
+    .reduce((sum, payment) => sum + payment.amount, 0);
 
   const StatCard: React.FC<{
     title: string;
@@ -35,11 +50,11 @@ const Dashboard: React.FC = () => {
     </div>
   );
 
-  const recentPayments = state.payments
+  const recentPayments = payments
     .sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime())
     .slice(0, 5);
 
-  const pendingStudents = state.students.filter(student => student.pendingBalance > 0);
+  const pendingStudents = students.filter(student => student.pendingBalance > 0);
 
   return (
     <div className="space-y-6">
@@ -55,29 +70,27 @@ const Dashboard: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
           title="Total Students"
-          value={stats.totalStudents}
+          value={totalStudents}
           icon={Users}
           color="bg-primary-500"
-          change="+12% from last month"
         />
         <StatCard
           title="Active Routes"
-          value={stats.activeRoutes}
+          value={activeRoutes}
           icon={MapPin}
           color="bg-success-500"
         />
         <StatCard
           title="Total Buses"
-          value={stats.totalBuses}
+          value={totalBuses}
           icon={Bus}
           color="bg-purple-500"
         />
         <StatCard
           title="Monthly Revenue"
-          value={`$${stats.monthlyRevenue.toLocaleString()}`}
+          value={`₹${monthlyRevenue.toLocaleString()}`}
           icon={CreditCard}
           color="bg-warning-500"
-          change="+8% from last month"
         />
       </div>
 
@@ -91,20 +104,24 @@ const Dashboard: React.FC = () => {
             </a>
           </div>
           <div className="space-y-3">
-            {recentPayments.map((payment) => (
-              <div key={payment.id} className="flex items-center justify-between p-3 bg-claude-50 rounded-lg">
-                <div>
-                  <p className="font-medium text-claude-900">{payment.studentName}</p>
-                  <p className="text-sm text-claude-500">
-                    {new Date(payment.paymentDate).toLocaleDateString()} • {payment.paymentMethod}
-                  </p>
+            {recentPayments.length > 0 ? (
+              recentPayments.map((payment) => (
+                <div key={payment.id} className="flex items-center justify-between p-3 bg-claude-50 rounded-lg">
+                  <div>
+                    <p className="font-medium text-claude-900">{payment.studentName}</p>
+                    <p className="text-sm text-claude-500">
+                      {new Date(payment.paymentDate).toLocaleDateString()} • {payment.paymentMethod}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold text-success-600">₹{payment.amount}</p>
+                    <p className="text-xs text-claude-500 capitalize">{payment.status}</p>
+                  </div>
                 </div>
-                <div className="text-right">
-                  <p className="font-semibold text-success-600">${payment.amount}</p>
-                  <p className="text-xs text-claude-500 capitalize">{payment.status}</p>
-                </div>
-              </div>
-            ))}
+              ))
+            ) : (
+              <p className="text-claude-500 text-center py-4">No recent payments</p>
+            )}
           </div>
         </div>
 
@@ -127,11 +144,14 @@ const Dashboard: React.FC = () => {
                   <p className="text-sm text-claude-500">Student ID: {student.studentId}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold text-warning-600">${student.pendingBalance}</p>
+                  <p className="font-semibold text-warning-600">₹{student.pendingBalance}</p>
                   <p className="text-xs text-claude-500">Overdue</p>
                 </div>
               </div>
             ))}
+            {pendingStudents.length === 0 && (
+              <p className="text-claude-500 text-center py-4">No pending payments</p>
+            )}
           </div>
         </div>
       </div>

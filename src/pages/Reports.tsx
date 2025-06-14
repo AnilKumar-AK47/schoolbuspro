@@ -1,12 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { Download, FileText, Users, DollarSign, Calendar, Filter } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useDatabase } from '../hooks/useDatabase';
 import CustomButton from '../components/UI/CustomButton';
 import DataTable from '../components/UI/DataTable';
 
 const Reports: React.FC = () => {
-  const { state, getMonthlyPlansForStudent } = useApp();
-  const { students, routes, payments } = state;
+  const { students, routes, payments } = useDatabase();
   
   const [reportType, setReportType] = useState<'students' | 'payments' | 'financial' | 'monthly-plans'>('students');
   const [dateRange, setDateRange] = useState({
@@ -57,14 +56,14 @@ const Reports: React.FC = () => {
     const pendingAmount = students.reduce((sum, s) => sum + s.pendingBalance, 0);
     
     const monthlyExpected = students
-      .filter(s => s.assignedRouteId)
+      .filter(s => s.assignedRouteId && s.status === 'active')
       .reduce((sum, s) => sum + s.routeFee, 0);
 
     return {
       totalRevenue,
       pendingAmount,
       monthlyExpected,
-      collectionRate: monthlyExpected > 0 ? ((totalRevenue / (monthlyExpected * 3)) * 100).toFixed(1) : '0',
+      collectionRate: monthlyExpected > 0 ? (((totalRevenue / monthlyExpected) * 100).toFixed(1)) : '0',
     };
   }, [students, payments]);
 
@@ -72,22 +71,22 @@ const Reports: React.FC = () => {
     const allPlans: any[] = [];
     
     students.forEach(student => {
-      const plans = getMonthlyPlansForStudent(student.id);
-      plans.forEach(plan => {
-        allPlans.push({
-          studentId: student.studentId,
-          studentName: student.fullName,
-          month: plan.month,
-          routeName: plan.routeName,
-          monthlyFee: plan.monthlyFee,
-          status: plan.status,
-          studentStatus: student.status,
-        });
+      const route = routes.find(r => r.id === student.assignedRouteId);
+      const currentMonth = new Date().toISOString().substring(0, 7);
+      
+      allPlans.push({
+        studentId: student.studentId,
+        studentName: student.fullName,
+        month: currentMonth,
+        routeName: route?.name || 'No Route',
+        monthlyFee: student.routeFee,
+        status: student.status === 'active' ? 'active' : 'inactive',
+        studentStatus: student.status,
       });
     });
 
-    return allPlans.sort((a, b) => a.studentName.localeCompare(b.studentName) || a.month.localeCompare(b.month));
-  }, [students, getMonthlyPlansForStudent]);
+    return allPlans.sort((a, b) => a.studentName.localeCompare(b.studentName));
+  }, [students, routes]);
 
   const downloadCSV = (data: any[], filename: string) => {
     if (data.length === 0) {
@@ -163,14 +162,14 @@ const Reports: React.FC = () => {
       key: 'monthlyFee', 
       header: 'Monthly Fee',
       render: (value: number) => (
-        <span className="font-semibold text-green-600">${value}</span>
+        <span className="font-semibold text-green-600">₹{value}</span>
       )
     },
     { 
       key: 'totalPaid', 
       header: 'Total Paid',
       render: (value: number) => (
-        <span className="font-semibold text-blue-600">${value}</span>
+        <span className="font-semibold text-blue-600">₹{value}</span>
       )
     },
     { 
@@ -178,7 +177,7 @@ const Reports: React.FC = () => {
       header: 'Pending Balance',
       render: (value: number) => (
         <span className={`font-semibold ${value > 0 ? 'text-red-600' : 'text-green-600'}`}>
-          ${value}
+          ₹{value}
         </span>
       )
     },
@@ -201,7 +200,7 @@ const Reports: React.FC = () => {
     { 
       key: 'amount', 
       header: 'Amount',
-      render: (value: number) => `$${value}`
+      render: (value: number) => `₹${value}`
     },
     { key: 'paymentDate', header: 'Date' },
     { 
@@ -241,7 +240,7 @@ const Reports: React.FC = () => {
     { 
       key: 'monthlyFee', 
       header: 'Monthly Fee',
-      render: (value: number) => `$${value}`
+      render: (value: number) => `₹${value}`
     },
     { 
       key: 'status', 
@@ -357,7 +356,7 @@ const Reports: React.FC = () => {
               <div className="ml-3">
                 <p className="text-sm font-medium text-green-700">Total Revenue</p>
                 <p className="text-2xl font-semibold text-green-900">
-                  ${financialSummary.totalRevenue.toLocaleString()}
+                  ₹{financialSummary.totalRevenue.toLocaleString()}
                 </p>
               </div>
             </div>
@@ -371,7 +370,7 @@ const Reports: React.FC = () => {
               <div className="ml-3">
                 <p className="text-sm font-medium text-yellow-700">Pending Amount</p>
                 <p className="text-2xl font-semibold text-yellow-900">
-                  ${financialSummary.pendingAmount.toLocaleString()}
+                  ₹{financialSummary.pendingAmount.toLocaleString()}
                 </p>
               </div>
             </div>
@@ -380,12 +379,12 @@ const Reports: React.FC = () => {
           <div className="bg-gradient-to-br from-blue-50 to-blue-100 rounded-xl border border-blue-200 p-6 hover:shadow-lg transition-shadow">
             <div className="flex items-center">
               <div className="p-3 bg-blue-500 rounded-lg shadow-lg">
-                <span className="text-white font-semibold">$</span>
+                <span className="text-white font-semibold">₹</span>
               </div>
               <div className="ml-3">
                 <p className="text-sm font-medium text-blue-700">Monthly Expected</p>
                 <p className="text-2xl font-semibold text-blue-900">
-                  ${financialSummary.monthlyExpected.toLocaleString()}
+                  ₹{financialSummary.monthlyExpected.toLocaleString()}
                 </p>
               </div>
             </div>
@@ -499,7 +498,7 @@ const Reports: React.FC = () => {
                         </span>
                         <div className="text-right">
                           <div className="font-medium text-claude-900">{count} transactions</div>
-                          <div className="text-sm text-claude-600">${amount.toLocaleString()}</div>
+                          <div className="text-sm text-claude-600">₹{amount.toLocaleString()}</div>
                         </div>
                       </div>
                     );
