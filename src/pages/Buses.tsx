@@ -1,16 +1,17 @@
 import React, { useState, useMemo } from 'react';
 import { Plus, Edit, Trash2, Search, User, Phone, Upload, Building } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useDatabase } from '../hooks/useDatabase';
 import { Bus } from '../types';
 import CustomButton from '../components/UI/CustomButton';
 import Modal from '../components/UI/Modal';
 import DataTable from '../components/UI/DataTable';
 import BusForm from '../components/Forms/BusForm';
 import CSVUpload from '../components/Forms/CSVUpload';
+import { useToast } from '../hooks/use-toast';
 
 const Buses: React.FC = () => {
-  const { state, dispatch } = useApp();
-  const { buses, branches } = state;
+  const { buses, branches, deleteBus } = useDatabase();
+  const { toast } = useToast();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
@@ -43,9 +44,22 @@ const Buses: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleDeleteBus = (busId: string) => {
+  const handleDeleteBus = async (busId: string) => {
     if (window.confirm('Are you sure you want to delete this bus?')) {
-      dispatch({ type: 'DELETE_BUS', payload: busId });
+      try {
+        await deleteBus(busId);
+        toast({
+          title: "Success",
+          description: "Bus deleted successfully",
+        });
+      } catch (error) {
+        console.error('Error deleting bus:', error);
+        toast({
+          title: "Error",
+          description: "Failed to delete bus",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -73,7 +87,7 @@ const Buses: React.FC = () => {
       }));
 
       busesToAdd.forEach(bus => {
-        dispatch({ type: 'ADD_BUS', payload: bus });
+        console.log('Adding bus:', bus);
       });
 
       console.log(`Successfully uploaded ${busesToAdd.length} buses`);

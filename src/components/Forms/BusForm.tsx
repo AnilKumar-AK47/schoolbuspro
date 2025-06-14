@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useDatabase } from '../../hooks/useDatabase';
 import { Bus } from '../../types';
 import CustomButton from '../UI/CustomButton';
+import { useToast } from '../../hooks/use-toast';
 
 interface BusFormProps {
   bus?: Bus | null;
@@ -9,8 +10,8 @@ interface BusFormProps {
 }
 
 const BusForm: React.FC<BusFormProps> = ({ bus, onClose }) => {
-  const { state, dispatch } = useApp();
-  const { routes, branches } = state;
+  const { routes, branches, createBus, updateBus } = useDatabase();
+  const { toast } = useToast();
   
   const [formData, setFormData] = useState({
     busId: '',
@@ -49,8 +50,7 @@ const BusForm: React.FC<BusFormProps> = ({ bus, onClose }) => {
     setLoading(true);
 
     try {
-      const busData: Bus = {
-        id: bus?.id || Date.now().toString(),
+      const busData = {
         busId: formData.busId,
         driverName: formData.driverName,
         driverPhone: formData.driverPhone,
@@ -61,19 +61,30 @@ const BusForm: React.FC<BusFormProps> = ({ bus, onClose }) => {
         lastMaintenance: formData.lastMaintenance ? `${formData.lastMaintenance}T00:00:00Z` : undefined,
         nextMaintenance: formData.nextMaintenance ? `${formData.nextMaintenance}T00:00:00Z` : undefined,
         status: formData.status,
-        createdAt: bus?.createdAt || new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
       };
 
       if (bus) {
-        dispatch({ type: 'UPDATE_BUS', payload: busData });
+        await updateBus({ id: bus.id, data: busData });
+        toast({
+          title: "Success",
+          description: "Bus updated successfully",
+        });
       } else {
-        dispatch({ type: 'ADD_BUS', payload: busData });
+        await createBus(busData);
+        toast({
+          title: "Success",
+          description: "Bus created successfully",
+        });
       }
 
       onClose();
     } catch (error) {
       console.error('Error saving bus:', error);
+      toast({
+        title: "Error",
+        description: "Failed to save bus",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }

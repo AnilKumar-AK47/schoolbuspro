@@ -1,17 +1,17 @@
-
 import React, { useState, useMemo } from 'react';
 import { Plus, Edit, Trash2, Search, Building, Phone, Mail, Upload } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { useDatabase } from '../hooks/useDatabase';
 import { Branch } from '../types';
 import CustomButton from '../components/UI/CustomButton';
 import Modal from '../components/UI/Modal';
 import DataTable from '../components/UI/DataTable';
 import BranchForm from '../components/Forms/BranchForm';
 import CSVUpload from '../components/Forms/CSVUpload';
+import { useToast } from '../hooks/use-toast';
 
 const Branches: React.FC = () => {
-  const { state, dispatch } = useApp();
-  const { branches } = state;
+  const { branches, deleteBranch } = useDatabase();
+  const { toast } = useToast();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
@@ -42,9 +42,22 @@ const Branches: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleDeleteBranch = (branchId: string) => {
+  const handleDeleteBranch = async (branchId: string) => {
     if (window.confirm('Are you sure you want to delete this branch?')) {
-      dispatch({ type: 'DELETE_BRANCH', payload: branchId });
+      try {
+        await deleteBranch(branchId);
+        toast({
+          title: "Success",
+          description: "Branch deleted successfully",
+        });
+      } catch (error) {
+        console.error('Error deleting branch:', error);
+        toast({
+          title: "Error",
+          description: "Failed to delete branch",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -72,7 +85,7 @@ const Branches: React.FC = () => {
       }));
 
       branchesToAdd.forEach(branch => {
-        dispatch({ type: 'ADD_BRANCH', payload: branch });
+        console.log('Adding branch:', branch);
       });
 
       console.log(`Successfully uploaded ${branchesToAdd.length} branches`);

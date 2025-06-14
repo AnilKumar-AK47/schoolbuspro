@@ -58,7 +58,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
     try {
       const routeFee = formData.assignedRouteId ? getRouteFee(formData.assignedRouteId) : 0;
       
-      const studentData: Omit<Student, 'id' | 'createdAt' | 'updatedAt'> = {
+      const studentData = {
         fullName: formData.fullName,
         studentId: formData.studentId,
         email: formData.email,
@@ -74,7 +74,6 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         totalPaid: student?.totalPaid || 0,
         pendingBalance: student?.pendingBalance || routeFee,
         status: formData.status,
-        routeChangeHistory: student?.routeChangeHistory || [],
       };
 
       if (student) {
@@ -105,6 +104,14 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
@@ -191,7 +198,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
           rows={3}
           className="input-field"
           value={formData.address}
-          onChange={handleChange}
+          onChange={handleTextareaChange}
           placeholder="Enter full address"
         />
       </div>

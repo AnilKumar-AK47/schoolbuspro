@@ -1,8 +1,8 @@
-
 import React, { useState, useEffect } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useDatabase } from '../../hooks/useDatabase';
 import { Branch } from '../../types';
 import CustomButton from '../UI/CustomButton';
+import { useToast } from '../../hooks/use-toast';
 
 interface BranchFormProps {
   branch?: Branch | null;
@@ -10,7 +10,8 @@ interface BranchFormProps {
 }
 
 const BranchForm: React.FC<BranchFormProps> = ({ branch, onClose }) => {
-  const { state, dispatch } = useApp();
+  const { createBranch, updateBranch } = useDatabase();
+  const { toast } = useToast();
   
   const [formData, setFormData] = useState({
     name: '',
@@ -49,8 +50,7 @@ const BranchForm: React.FC<BranchFormProps> = ({ branch, onClose }) => {
     setLoading(true);
 
     try {
-      const branchData: Branch = {
-        id: branch?.id || Date.now().toString(),
+      const branchData = {
         name: formData.name,
         branchId: formData.branchId,
         address: formData.address,
@@ -61,19 +61,30 @@ const BranchForm: React.FC<BranchFormProps> = ({ branch, onClose }) => {
         state: formData.state,
         pincode: formData.pincode,
         status: formData.status,
-        createdAt: branch?.createdAt || new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
       };
 
       if (branch) {
-        dispatch({ type: 'UPDATE_BRANCH', payload: branchData });
+        await updateBranch({ id: branch.id, data: branchData });
+        toast({
+          title: "Success",
+          description: "Branch updated successfully",
+        });
       } else {
-        dispatch({ type: 'ADD_BRANCH', payload: branchData });
+        await createBranch(branchData);
+        toast({
+          title: "Success",
+          description: "Branch created successfully",
+        });
       }
 
       onClose();
     } catch (error) {
       console.error('Error saving branch:', error);
+      toast({
+        title: "Error",
+        description: "Failed to save branch",
+        variant: "destructive",
+      });
     } finally {
       setLoading(false);
     }
