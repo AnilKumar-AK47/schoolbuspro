@@ -1,8 +1,7 @@
-
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Student } from '../../types';
-import Button from '../UI/Button';
+import CustomButton from '../UI/CustomButton';
 
 interface StudentFormProps {
   student?: Student | null;
@@ -10,7 +9,7 @@ interface StudentFormProps {
 }
 
 const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
-  const { state, dispatch } = useApp();
+  const { state, dispatch, changeStudentRoute } = useApp();
   const { routes } = state;
   
   const [formData, setFormData] = useState({
@@ -53,6 +52,11 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
       const selectedRoute = routes.find(r => r.id === formData.assignedRouteId);
       const routeFee = selectedRoute ? selectedRoute.monthlyFee : 0;
 
+      if (student && student.assignedRouteId !== formData.assignedRouteId) {
+        // Handle route change
+        changeStudentRoute(student.id, formData.assignedRouteId || null, 'Route updated via form');
+      }
+
       const studentData: Student = {
         id: student?.id || Date.now().toString(),
         fullName: formData.fullName,
@@ -70,6 +74,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         totalPaid: student?.totalPaid || 0,
         pendingBalance: student?.pendingBalance || routeFee,
         status: formData.status,
+        routeChangeHistory: student?.routeChangeHistory || [],
         createdAt: student?.createdAt || new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -277,19 +282,19 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
       )}
 
       <div className="flex justify-end space-x-3 pt-4 border-t border-claude-200">
-        <Button
+        <CustomButton
           type="button"
           variant="outline"
           onClick={onClose}
         >
           Cancel
-        </Button>
-        <Button
+        </CustomButton>
+        <CustomButton
           type="submit"
           loading={loading}
         >
           {student ? 'Update Student' : 'Add Student'}
-        </Button>
+        </CustomButton>
       </div>
     </form>
   );

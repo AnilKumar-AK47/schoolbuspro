@@ -1,6 +1,5 @@
-
 import React, { createContext, useContext, useReducer, ReactNode, useEffect } from 'react';
-import { Student, Route, Bus, Payment, User, DashboardStats } from '../types';
+import { Student, Route, Bus, Payment, User, DashboardStats, MonthlyPlan, RouteChange } from '../types';
 import { mockStudents, mockRoutes, mockBuses, mockPayments } from '../data/mockData';
 
 interface AppState {
@@ -9,6 +8,7 @@ interface AppState {
   routes: Route[];
   buses: Bus[];
   payments: Payment[];
+  monthlyPlans: MonthlyPlan[];
   loading: boolean;
   error: string | null;
 }
@@ -27,6 +27,7 @@ type AppAction =
   | { type: 'UPDATE_BUS'; payload: Bus }
   | { type: 'DELETE_BUS'; payload: string }
   | { type: 'ADD_PAYMENT'; payload: Payment }
+  | { type: 'UPDATE_STUDENT_ROUTE'; payload: { studentId: string; newRouteId: string | null; reason?: string } }
   | { type: 'LOAD_DATA'; payload: { students: Student[]; routes: Route[]; buses: Bus[]; payments: Payment[] } };
 
 const initialState: AppState = {
@@ -41,6 +42,7 @@ const initialState: AppState = {
   routes: [],
   buses: [],
   payments: [],
+  monthlyPlans: [],
   loading: false,
   error: null,
 };
@@ -105,6 +107,42 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       };
     case 'ADD_PAYMENT':
       return { ...state, payments: [...state.payments, action.payload] };
+    case 'UPDATE_STUDENT_ROUTE':
+      const { studentId, newRouteId, reason } = action.payload;
+      const student = state.students.find(s => s.id === studentId);
+      const newRoute = state.routes.find(r => r.id === newRouteId);
+      
+      if (!student) return state;
+
+      const currentMonth = new Date().toISOString().substring(0, 7); // YYYY-MM format
+      const oldRoute = state.routes.find(r => r.id === student.assignedRouteId);
+      
+      const routeChange: RouteChange = {
+        id: Date.now().toString(),
+        fromRouteId: student.assignedRouteId,
+        toRouteId: newRouteId,
+        fromRouteName: oldRoute ? oldRoute.name : 'No Route',
+        toRouteName: newRoute ? newRoute.name : 'No Route',
+        fromFee: student.routeFee,
+        toFee: newRoute ? newRoute.monthlyFee : 0,
+        changeDate: new Date().toISOString(),
+        effectiveMonth: currentMonth,
+        reason,
+      };
+
+      // Update student with new route and add to change history
+      const updatedStudent = {
+        ...student,
+        assignedRouteId: newRouteId,
+        routeFee: newRoute ? newRoute.monthlyFee : 0,
+        routeChangeHistory: [...(student.routeChangeHistory || []), routeChange],
+        updatedAt: new Date().toISOString(),
+      };
+
+      return {
+        ...state,
+        students: state.students.map(s => s.id === studentId ? updatedStudent : s)
+      };
     default:
       return state;
   }
@@ -116,17 +154,24 @@ const AppContext = createContext<{
   getDashboardStats: () => DashboardStats;
   getStudentPaymentHistory: (studentId: string) => Payment[];
   updateStudentBalance: (studentId: string, payment: number) => void;
+  getMonthlyPlansForStudent: (studentId: string) => MonthlyPlan[];
+  changeStudentRoute: (studentId: string, newRouteId: string | null, reason?: string) => void;
 } | null>(null);
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(appReducer, initialState);
 
   useEffect(() => {
-    // Load mock data on initialization
+    // Load mock data on initialization and generate monthly plans
+    const studentsWithHistory = mockStudents.map(student => ({
+      ...student,
+      routeChangeHistory: student.routeChangeHistory || []
+    }));
+    
     dispatch({
       type: 'LOAD_DATA',
       payload: {
-        students: mockStudents,
+        students: studentsWithHistory,
         routes: mockRoutes,
         buses: mockBuses,
         payments: mockPayments,
@@ -176,6 +221,55 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
+  const getMonthlyPlansForStudent = (studentId: string): MonthlyPlan[] => {
+    const student = state.students.find(s => s.id === studentId);
+    if (!student) return [];
+
+    const plans: MonthlyPlan[] = [];
+    const startDate = new Date(student.createdAt);
+    const currentDate = new Date();
+    
+    // Generate plans from student creation to current month
+    for (let d = new Date(startDate); d <= currentDate; d.setMonth(d.getMonth() + 1)) {
+      const monthStr = d.toISOString().substring(0, 7);
+      
+      // Find the route active during this month
+      let activeRoute = state.routes.find(r => r.id === student.assignedRouteId);
+      let activeFee = student.routeFee;
+      
+      // Check if there was a route change during this month
+      const changeInMonth = student.routeChangeHistory?.find(change => 
+        change.effectiveMonth === monthStr
+      );
+      
+      if (changeInMonth) {
+        const routeForMonth = state.routes.find(r => r.id === changeInMonth.toRouteId);
+        activeRoute = routeForMonth || null;
+        activeFee = changeInMonth.toFee;
+      }
+
+      plans.push({
+        id: `${studentId}-${monthStr}`,
+        studentId,
+        routeId: activeRoute?.id || null,
+        routeName: activeRoute?.name || 'No Route',
+        monthlyFee: student.status === 'active' ? activeFee : 0,
+        month: monthStr,
+        status: student.status === 'active' ? 'active' : 'cancelled',
+        createdAt: new Date().toISOString(),
+      });
+    }
+
+    return plans;
+  };
+
+  const changeStudentRoute = (studentId: string, newRouteId: string | null, reason?: string) => {
+    dispatch({ 
+      type: 'UPDATE_STUDENT_ROUTE', 
+      payload: { studentId, newRouteId, reason } 
+    });
+  };
+
   return (
     <AppContext.Provider value={{
       state,
@@ -183,6 +277,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       getDashboardStats,
       getStudentPaymentHistory,
       updateStudentBalance,
+      getMonthlyPlansForStudent,
+      changeStudentRoute,
     }}>
       {children}
     </AppContext.Provider>

@@ -1,15 +1,14 @@
-
 import React, { useState, useMemo } from 'react';
 import { Download, FileText, Users, DollarSign, Calendar, Filter } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import Button from '../components/UI/Button';
-import Table from '../components/UI/Table';
+import CustomButton from '../components/UI/CustomButton';
+import CustomTable from '../components/UI/CustomTable';
 
 const Reports: React.FC = () => {
-  const { state } = useApp();
+  const { state, getMonthlyPlansForStudent } = useApp();
   const { students, routes, payments } = state;
   
-  const [reportType, setReportType] = useState<'students' | 'payments' | 'financial'>('students');
+  const [reportType, setReportType] = useState<'students' | 'payments' | 'financial' | 'monthly-plans'>('students');
   const [dateRange, setDateRange] = useState({
     from: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0],
     to: new Date().toISOString().split('T')[0]
@@ -69,6 +68,27 @@ const Reports: React.FC = () => {
     };
   }, [students, payments]);
 
+  const monthlyPlansReport = useMemo(() => {
+    const allPlans: any[] = [];
+    
+    students.forEach(student => {
+      const plans = getMonthlyPlansForStudent(student.id);
+      plans.forEach(plan => {
+        allPlans.push({
+          studentId: student.studentId,
+          studentName: student.fullName,
+          month: plan.month,
+          routeName: plan.routeName,
+          monthlyFee: plan.monthlyFee,
+          status: plan.status,
+          studentStatus: student.status,
+        });
+      });
+    });
+
+    return allPlans.sort((a, b) => a.studentName.localeCompare(b.studentName) || a.month.localeCompare(b.month));
+  }, [students, getMonthlyPlansForStudent]);
+
   const downloadCSV = (data: any[], filename: string) => {
     if (data.length === 0) {
       alert('No data to export');
@@ -115,6 +135,9 @@ const Reports: React.FC = () => {
           { metric: 'Collection Rate (%)', value: financialSummary.collectionRate },
         ];
         downloadCSV(financialData, 'financial_summary');
+        break;
+      case 'monthly-plans':
+        downloadCSV(monthlyPlansReport, 'monthly_plans_report');
         break;
     }
   };
@@ -186,6 +209,50 @@ const Reports: React.FC = () => {
     { key: 'description', header: 'Description' },
   ];
 
+  const monthlyPlansColumns = [
+    { key: 'studentId', header: 'Student ID' },
+    { key: 'studentName', header: 'Student Name' },
+    { 
+      key: 'month', 
+      header: 'Month',
+      render: (value: string) => {
+        const [year, month] = value.split('-');
+        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return `${monthNames[parseInt(month) - 1]} ${year}`;
+      }
+    },
+    { key: 'routeName', header: 'Route' },
+    { 
+      key: 'monthlyFee', 
+      header: 'Monthly Fee',
+      render: (value: number) => `$${value}`
+    },
+    { 
+      key: 'status', 
+      header: 'Plan Status',
+      render: (value: string) => (
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+          value === 'active' ? 'bg-success-100 text-success-800' :
+          value === 'changed' ? 'bg-warning-100 text-warning-800' :
+          'bg-claude-100 text-claude-600'
+        }`}>
+          {value}
+        </span>
+      )
+    },
+    { 
+      key: 'studentStatus', 
+      header: 'Student Status',
+      render: (value: string) => (
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+          value === 'active' ? 'bg-success-100 text-success-800' : 'bg-claude-100 text-claude-600'
+        }`}>
+          {value}
+        </span>
+      )
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -194,40 +261,48 @@ const Reports: React.FC = () => {
           <h1 className="text-2xl font-bold text-claude-900">Reports</h1>
           <p className="text-claude-600 mt-1">Generate and download comprehensive reports</p>
         </div>
-        <Button onClick={downloadCurrentReport}>
+        <CustomButton onClick={downloadCurrentReport}>
           <Download className="h-4 w-4 mr-2" />
           Download Report
-        </Button>
+        </CustomButton>
       </div>
 
       {/* Report Type Selector */}
       <div className="bg-white rounded-lg border border-claude-200 p-4">
         <div className="flex flex-wrap gap-4 items-center">
           <div className="flex space-x-2">
-            <Button
+            <CustomButton
               variant={reportType === 'students' ? 'primary' : 'outline'}
               size="sm"
               onClick={() => setReportType('students')}
             >
               <Users className="h-4 w-4 mr-2" />
               Students Report
-            </Button>
-            <Button
+            </CustomButton>
+            <CustomButton
               variant={reportType === 'payments' ? 'primary' : 'outline'}
               size="sm"
               onClick={() => setReportType('payments')}
             >
               <FileText className="h-4 w-4 mr-2" />
               Payments Report
-            </Button>
-            <Button
+            </CustomButton>
+            <CustomButton
               variant={reportType === 'financial' ? 'primary' : 'outline'}
               size="sm"
               onClick={() => setReportType('financial')}
             >
               <DollarSign className="h-4 w-4 mr-2" />
               Financial Summary
-            </Button>
+            </CustomButton>
+            <CustomButton
+              variant={reportType === 'monthly-plans' ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => setReportType('monthly-plans')}
+            >
+              <Calendar className="h-4 w-4 mr-2" />
+              Monthly Plans
+            </CustomButton>
           </div>
 
           {reportType === 'payments' && (
@@ -318,7 +393,7 @@ const Reports: React.FC = () => {
               <h2 className="text-lg font-semibold text-claude-900">Students Report</h2>
               <p className="text-claude-600">Complete list of all students with their route assignments and payment status</p>
             </div>
-            <Table
+            <CustomTable
               data={studentReport}
               columns={studentColumns}
               emptyMessage="No students found"
@@ -334,10 +409,24 @@ const Reports: React.FC = () => {
                 Payment transactions from {new Date(dateRange.from).toLocaleDateString()} to {new Date(dateRange.to).toLocaleDateString()}
               </p>
             </div>
-            <Table
+            <CustomTable
               data={paymentReport}
               columns={paymentColumns}
               emptyMessage="No payments found for the selected date range"
+            />
+          </div>
+        )}
+
+        {reportType === 'monthly-plans' && (
+          <div>
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold text-claude-900">Monthly Plans Report</h2>
+              <p className="text-claude-600">Detailed monthly plan breakdown for each student showing route changes and fees</p>
+            </div>
+            <CustomTable
+              data={monthlyPlansReport}
+              columns={monthlyPlansColumns}
+              emptyMessage="No monthly plans found"
             />
           </div>
         )}

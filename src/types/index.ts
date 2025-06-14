@@ -1,4 +1,3 @@
-
 export interface Student {
   id: string;
   fullName: string;
@@ -16,6 +15,7 @@ export interface Student {
   totalPaid: number;
   pendingBalance: number;
   status: 'active' | 'inactive';
+  routeChangeHistory: RouteChange[];
   createdAt: string;
   updatedAt: string;
 }
@@ -91,4 +91,29 @@ export interface FilterOptions {
     from: string;
     to: string;
   };
+}
+
+export interface MonthlyPlan {
+  id: string;
+  studentId: string;
+  routeId: string | null;
+  routeName: string;
+  monthlyFee: number;
+  month: string; // Format: "YYYY-MM"
+  status: 'active' | 'changed' | 'cancelled';
+  changeDate?: string;
+  createdAt: string;
+}
+
+export interface RouteChange {
+  id: string;
+  fromRouteId: string | null;
+  toRouteId: string | null;
+  fromRouteName: string;
+  toRouteName: string;
+  fromFee: number;
+  toFee: number;
+  changeDate: string;
+  effectiveMonth: string; // Format: "YYYY-MM"
+  reason?: string;
 }

@@ -1,11 +1,10 @@
-
 import React, { useState, useMemo } from 'react';
 import { Plus, Edit, Trash2, Search, Filter } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Student } from '../types';
-import Button from '../components/UI/Button';
+import CustomButton from '../components/UI/CustomButton';
 import Modal from '../components/UI/Modal';
-import Table from '../components/UI/Table';
+import CustomTable from '../components/UI/CustomTable';
 import StudentForm from '../components/Forms/StudentForm';
 
 const Students: React.FC = () => {
@@ -123,21 +122,21 @@ const Students: React.FC = () => {
       header: 'Actions',
       render: (_: any, student: Student) => (
         <div className="flex space-x-2">
-          <Button
+          <CustomButton
             variant="ghost"
             size="sm"
             onClick={() => handleEditStudent(student)}
           >
             <Edit className="h-4 w-4" />
-          </Button>
-          <Button
+          </CustomButton>
+          <CustomButton
             variant="ghost"
             size="sm"
             onClick={() => handleDeleteStudent(student.id)}
             className="text-danger-600 hover:text-danger-700 hover:bg-danger-50"
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </CustomButton>
         </div>
       )
     },
@@ -151,10 +150,10 @@ const Students: React.FC = () => {
           <h1 className="text-2xl font-bold text-claude-900">Students</h1>
           <p className="text-claude-600 mt-1">Manage student profiles and route assignments</p>
         </div>
-        <Button onClick={handleAddStudent}>
+        <CustomButton onClick={handleAddStudent}>
           <Plus className="h-4 w-4 mr-2" />
           Add Student
-        </Button>
+        </CustomButton>
       </div>
 
       {/* Filters */}
@@ -200,7 +199,7 @@ const Students: React.FC = () => {
       </div>
 
       {/* Students Table */}
-      <Table
+      <CustomTable
         data={filteredStudents}
         columns={columns}
         emptyMessage="No students found"
