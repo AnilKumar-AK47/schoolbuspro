@@ -1,11 +1,21 @@
 
 import React from 'react';
-import { Search, Bell, Settings } from 'lucide-react';
+import { Search, Bell, Settings, LogOut } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { useAuthContext } from '../Auth/AuthContext';
 
 const Header: React.FC = () => {
   const { state } = useApp();
   const { user } = state;
+  const { signOut } = useAuthContext();
+
+  const handleLogout = async () => {
+    try {
+      await signOut();
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  };
 
   return (
     <header className="bg-white border-b border-claude-200 px-6 py-4">
@@ -27,6 +37,13 @@ const Header: React.FC = () => {
           </button>
           <button className="p-2 text-claude-400 hover:text-claude-600 hover:bg-claude-100 rounded-lg transition-colors">
             <Settings className="h-5 w-5" />
+          </button>
+          <button 
+            onClick={handleLogout}
+            className="p-2 text-claude-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+            title="Logout"
+          >
+            <LogOut className="h-5 w-5" />
           </button>
           
           <div className="flex items-center space-x-3 border-l border-claude-200 pl-4">
