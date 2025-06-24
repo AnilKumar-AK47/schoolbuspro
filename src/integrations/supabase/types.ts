@@ -329,6 +329,7 @@ export type Database = {
       students: {
         Row: {
           address: string
+          assigned_bus_id: string | null
           assigned_route_id: string | null
           branch_id: string | null
           created_at: string | null
@@ -347,6 +348,7 @@ export type Database = {
         }
         Insert: {
           address: string
+          assigned_bus_id?: string | null
           assigned_route_id?: string | null
           branch_id?: string | null
           created_at?: string | null
@@ -365,6 +367,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          assigned_bus_id?: string | null
           assigned_route_id?: string | null
           branch_id?: string | null
           created_at?: string | null
@@ -382,6 +385,13 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "students_assigned_bus_id_fkey"
+            columns: ["assigned_bus_id"]
+            isOneToOne: false
+            referencedRelation: "buses"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "students_assigned_route_id_fkey"
             columns: ["assigned_route_id"]
