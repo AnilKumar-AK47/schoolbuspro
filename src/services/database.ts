@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { Student, Route, Bus, Branch, Payment } from "../types";
 
@@ -49,22 +48,33 @@ export const studentsService = {
       .from('students')
       .select('*');
     if (error) throw error;
-    return (data || []).map(toCamelCase);
+    // Add empty routeChangeHistory for each student since it's not stored in this table
+    return (data || []).map(student => ({
+      ...toCamelCase(student),
+      routeChangeHistory: [] // Route changes are stored in separate table
+    }));
   },
 
   async create(student: Omit<Student, 'id' | 'createdAt' | 'updatedAt'>) {
-    const snakeData = toSnakeCase(student);
+    // Remove routeChangeHistory from the data sent to database
+    const { routeChangeHistory, ...studentData } = student;
+    const snakeData = toSnakeCase(studentData);
     const { data, error } = await supabase
       .from('students')
       .insert([snakeData])
       .select()
       .single();
     if (error) throw error;
-    return toCamelCase(data);
+    return {
+      ...toCamelCase(data),
+      routeChangeHistory: [] // Route changes are stored in separate table
+    };
   },
 
   async update(id: string, student: Partial<Student>) {
-    const snakeData = toSnakeCase(student);
+    // Remove routeChangeHistory from the data sent to database
+    const { routeChangeHistory, ...studentData } = student;
+    const snakeData = toSnakeCase(studentData);
     snakeData.updated_at = new Date().toISOString();
     
     const { data, error } = await supabase
@@ -74,7 +84,10 @@ export const studentsService = {
       .select()
       .single();
     if (error) throw error;
-    return toCamelCase(data);
+    return {
+      ...toCamelCase(data),
+      routeChangeHistory: [] // Route changes are stored in separate table
+    };
   },
 
   async delete(id: string) {
