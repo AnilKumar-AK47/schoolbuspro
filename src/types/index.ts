@@ -1,3 +1,4 @@
+
 export interface Student {
   id: string;
   fullName: string;
@@ -11,6 +12,7 @@ export interface Student {
     relationship: string;
   };
   assignedRouteId: string | null;
+  assignedBusId: string | null;
   routeFee: number;
   totalPaid: number;
   pendingBalance: number;

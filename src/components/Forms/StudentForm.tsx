@@ -10,7 +10,7 @@ interface StudentFormProps {
 }
 
 const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
-  const { routes, createStudent, updateStudent } = useDatabase();
+  const { routes, buses, createStudent, updateStudent } = useDatabase();
   const { toast } = useToast();
   
   const [formData, setFormData] = useState({
@@ -23,6 +23,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
     emergencyContactPhone: '',
     emergencyContactRelationship: '',
     assignedRouteId: '',
+    assignedBusId: '',
     status: 'active' as 'active' | 'inactive',
   });
 
@@ -40,6 +41,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         emergencyContactPhone: student.emergencyContact.phone,
         emergencyContactRelationship: student.emergencyContact.relationship,
         assignedRouteId: student.assignedRouteId || '',
+        assignedBusId: student.assignedBusId || '',
         status: student.status,
       });
     }
@@ -48,6 +50,13 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
   const getRouteFee = (routeId: string) => {
     const route = routes.find(r => r.id === routeId);
     return route ? route.monthlyFee : 0;
+  };
+
+  const getAvailableBuses = () => {
+    if (!formData.assignedRouteId) return [];
+    return buses.filter(bus => 
+      bus.assignedRoutes.includes(formData.assignedRouteId) && bus.status === 'active'
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -69,6 +78,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
           relationship: formData.emergencyContactRelationship,
         },
         assignedRouteId: formData.assignedRouteId || null,
+        assignedBusId: formData.assignedBusId || null,
         routeFee,
         totalPaid: student?.totalPaid || 0,
         pendingBalance: student?.pendingBalance || routeFee,
@@ -105,10 +115,19 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormData(prev => {
+      const newData = {
+        ...prev,
+        [name]: value
+      };
+      
+      // Clear bus assignment if route changes
+      if (name === 'assignedRouteId') {
+        newData.assignedBusId = '';
+      }
+      
+      return newData;
+    });
   };
 
   const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -118,6 +137,8 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
       [name]: value
     }));
   };
+
+  const availableBuses = getAvailableBuses();
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -263,8 +284,8 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
       </div>
 
       <div className="border-t border-claude-200 pt-6">
-        <h3 className="text-lg font-medium text-claude-900 mb-4">Route Assignment</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <h3 className="text-lg font-medium text-claude-900 mb-4">Route & Bus Assignment</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label htmlFor="assignedRouteId" className="block text-sm font-medium text-claude-700 mb-1">
               Assigned Route
@@ -283,6 +304,32 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
                 </option>
               ))}
             </select>
+          </div>
+
+          <div>
+            <label htmlFor="assignedBusId" className="block text-sm font-medium text-claude-700 mb-1">
+              Assigned Bus
+            </label>
+            <select
+              id="assignedBusId"
+              name="assignedBusId"
+              className="input-field"
+              value={formData.assignedBusId}
+              onChange={handleChange}
+              disabled={!formData.assignedRouteId}
+            >
+              <option value="">No bus assigned</option>
+              {availableBuses.map((bus) => (
+                <option key={bus.id} value={bus.id}>
+                  {bus.busId} - {bus.driverName} (Capacity: {bus.capacity})
+                </option>
+              ))}
+            </select>
+            {!formData.assignedRouteId && (
+              <p className="text-xs text-gray-500 mt-1">
+                Please select a route first to see available buses
+              </p>
+            )}
           </div>
 
           <div>
@@ -307,6 +354,12 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
             <p className="text-sm text-blue-700">
               <strong>Route Fee:</strong> ₹{getRouteFee(formData.assignedRouteId)} per month
             </p>
+            {formData.assignedBusId && (
+              <p className="text-sm text-blue-700 mt-1">
+                <strong>Bus:</strong> {buses.find(b => b.id === formData.assignedBusId)?.busId} - 
+                Driver: {buses.find(b => b.id === formData.assignedBusId)?.driverName}
+              </p>
+            )}
           </div>
         )}
       </div>

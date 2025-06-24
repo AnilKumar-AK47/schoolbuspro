@@ -13,7 +13,7 @@ import CSVUpload from '../components/Forms/CSVUpload';
 import { useToast } from '../hooks/use-toast';
 
 const Students: React.FC = () => {
-  const { students, routes, deleteStudent, studentsLoading } = useDatabase();
+  const { students, routes, buses, deleteStudent, studentsLoading } = useDatabase();
   const { toast } = useToast();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -28,6 +28,7 @@ const Students: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [routeFilter, setRouteFilter] = useState<string>('all');
+  const [busFilter, setBusFilter] = useState<string>('all');
 
   const filteredStudents = useMemo(() => {
     return students.filter(student => {
@@ -40,13 +41,17 @@ const Students: React.FC = () => {
       const matchesRoute = routeFilter === 'all' || 
                           (routeFilter === 'unassigned' && !student.assignedRouteId) ||
                           student.assignedRouteId === routeFilter;
+
+      const matchesBus = busFilter === 'all' || 
+                        (busFilter === 'unassigned' && !student.assignedBusId) ||
+                        student.assignedBusId === busFilter;
       
       const matchesPendingBalance = statusFilter !== 'pending_payment' || 
                                    (student.pendingBalance > 0);
       
-      return matchesSearch && matchesStatus && matchesRoute && matchesPendingBalance;
+      return matchesSearch && matchesStatus && matchesRoute && matchesBus && matchesPendingBalance;
     });
-  }, [students, searchTerm, statusFilter, routeFilter]);
+  }, [students, searchTerm, statusFilter, routeFilter, busFilter]);
 
   const handleAddStudent = () => {
     setEditingStudent(null);
@@ -131,6 +136,12 @@ const Students: React.FC = () => {
     return route ? route.name : 'Unknown Route';
   };
 
+  const getBusInfo = (busId: string | null) => {
+    if (!busId) return 'Not Assigned';
+    const bus = buses.find(b => b.id === busId);
+    return bus ? `${bus.busId} - ${bus.driverName}` : 'Unknown Bus';
+  };
+
   const csvTemplateHeaders = [
     'fullName',
     'studentId',
@@ -141,6 +152,7 @@ const Students: React.FC = () => {
     'emergencyContactPhone',
     'emergencyContactRelationship',
     'assignedRouteId',
+    'assignedBusId',
     'status'
   ];
 
@@ -183,6 +195,17 @@ const Students: React.FC = () => {
           value ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600'
         }`}>
           {getRouteName(value)}
+        </span>
+      )
+    },
+    {
+      key: 'assignedBusId',
+      header: 'Bus',
+      render: (value: string | null) => (
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+          value ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+        }`}>
+          {getBusInfo(value)}
         </span>
       )
     },
@@ -294,7 +317,7 @@ const Students: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-lg border border-gray-200 p-4">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
@@ -327,6 +350,20 @@ const Students: React.FC = () => {
             {routes.map((route) => (
               <option key={route.id} value={route.id}>
                 {route.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="input-field"
+            value={busFilter}
+            onChange={(e) => setBusFilter(e.target.value)}
+          >
+            <option value="all">All Buses</option>
+            <option value="unassigned">Unassigned</option>
+            {buses.map((bus) => (
+              <option key={bus.id} value={bus.id}>
+                {bus.busId} - {bus.driverName}
               </option>
             ))}
           </select>
