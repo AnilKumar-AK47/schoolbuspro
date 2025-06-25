@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from 'react';
 import { Plus, Edit, Trash2, Search, User, Phone, Upload, Building } from 'lucide-react';
 import { useDatabase } from '../hooks/useDatabase';
@@ -10,7 +11,7 @@ import CSVUpload from '../components/Forms/CSVUpload';
 import { useToast } from '../hooks/use-toast';
 
 const Buses: React.FC = () => {
-  const { buses, branches, deleteBus } = useDatabase();
+  const { buses, branches, routes, deleteBus } = useDatabase();
   const { toast } = useToast();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -166,13 +167,18 @@ const Buses: React.FC = () => {
     {
       key: 'assignedRoutes',
       header: 'Assigned Routes',
-      render: (value: string[]) => (
-        <div className="flex space-x-1">
-          {value.map(routeId => (
-            <span key={routeId} className="px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
-              {routeId}
-            </span>
-          ))}
+      render: (value: string[], bus: Bus) => (
+        <div className="flex flex-wrap gap-1">
+          {value.length > 0 ? value.map(routeId => {
+            const route = routes.find(r => r.id === routeId);
+            return (
+              <span key={routeId} className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                {route ? route.name : routeId}
+              </span>
+            );
+          }) : (
+            <span className="text-gray-400 text-sm">No routes assigned</span>
+          )}
         </div>
       )
     },
