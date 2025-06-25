@@ -5,19 +5,15 @@ import { useAuthContext } from './AuthContext';
 import { Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import CreateDummyUsers from '@/components/Admin/CreateDummyUsers';
-import { useDatabase } from '@/hooks/useDatabase';
 
 const AuthPage = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
-  const [role, setRole] = useState<'admin' | 'branch_manager' | 'parent_student'>('parent_student');
-  const [branchId, setBranchId] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const { signIn, signUp } = useAuthContext();
-  const { branches } = useDatabase();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -34,7 +30,7 @@ const AuthPage = () => {
           navigate('/');
         }
       } else {
-        const { error } = await signUp(email, password, fullName, role);
+        const { error } = await signUp(email, password, fullName);
         if (error) {
           toast.error(error.message);
         } else {
@@ -71,63 +67,21 @@ const AuthPage = () => {
           <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
             <div className="space-y-4">
               {!isLogin && (
-                <>
-                  <div>
-                    <label htmlFor="fullName" className="block text-sm font-medium text-gray-700">
-                      Full Name
-                    </label>
-                    <input
-                      id="fullName"
-                      name="fullName"
-                      type="text"
-                      required={!isLogin}
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                      placeholder="Enter your full name"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="role" className="block text-sm font-medium text-gray-700">
-                      Account Type
-                    </label>
-                    <select
-                      id="role"
-                      name="role"
-                      value={role}
-                      onChange={(e) => setRole(e.target.value as 'admin' | 'branch_manager' | 'parent_student')}
-                      className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                    >
-                      <option value="parent_student">Parent/Student</option>
-                      <option value="branch_manager">Branch Manager</option>
-                      <option value="admin">Admin</option>
-                    </select>
-                  </div>
-
-                  {role === 'branch_manager' && (
-                    <div>
-                      <label htmlFor="branchId" className="block text-sm font-medium text-gray-700">
-                        Branch
-                      </label>
-                      <select
-                        id="branchId"
-                        name="branchId"
-                        value={branchId}
-                        onChange={(e) => setBranchId(e.target.value)}
-                        className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-                        required={role === 'branch_manager'}
-                      >
-                        <option value="">Select a branch</option>
-                        {branches.map((branch) => (
-                          <option key={branch.id} value={branch.id}>
-                            {branch.name} - {branch.city}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                </>
+                <div>
+                  <label htmlFor="fullName" className="block text-sm font-medium text-gray-700">
+                    Full Name
+                  </label>
+                  <input
+                    id="fullName"
+                    name="fullName"
+                    type="text"
+                    required={!isLogin}
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Enter your full name"
+                  />
+                </div>
               )}
 
               <div>
