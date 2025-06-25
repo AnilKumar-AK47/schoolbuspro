@@ -8,6 +8,8 @@ export interface UserProfile {
   email: string;
   full_name: string;
   phone?: string;
+  role: 'admin' | 'branch_manager' | 'parent_student';
+  branch_id?: string;
   created_at: string;
   updated_at: string;
 }
@@ -76,7 +78,7 @@ export const useAuth = () => {
     return { data, error };
   };
 
-  const signUp = async (email: string, password: string, fullName: string) => {
+  const signUp = async (email: string, password: string, fullName: string, role: 'admin' | 'branch_manager' | 'parent_student' = 'parent_student') => {
     const redirectUrl = `${window.location.origin}/`;
     
     const { data, error } = await supabase.auth.signUp({
@@ -85,7 +87,8 @@ export const useAuth = () => {
       options: {
         emailRedirectTo: redirectUrl,
         data: {
-          full_name: fullName
+          full_name: fullName,
+          role: role
         }
       }
     });

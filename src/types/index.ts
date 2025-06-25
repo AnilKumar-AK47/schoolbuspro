@@ -1,4 +1,3 @@
-
 export interface Student {
   id: string;
   fullName: string;
@@ -88,8 +87,8 @@ export interface User {
   id: string;
   name: string;
   email: string;
-  role: 'admin' | 'parent' | 'student';
-  studentId?: string; // For parent/student roles
+  role: 'admin' | 'branch_manager' | 'parent_student';
+  branchId?: string;
   createdAt: string;
 }
 

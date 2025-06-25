@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { 
@@ -20,25 +21,25 @@ const Sidebar: React.FC = () => {
       name: 'Dashboard',
       href: '/',
       icon: LayoutDashboard,
-      roles: ['admin', 'parent', 'student']
+      roles: ['admin', 'branch_manager', 'parent_student']
     },
     {
       name: 'Students',
       href: '/students',
       icon: Users,
-      roles: ['admin']
+      roles: ['admin', 'branch_manager']
     },
     {
       name: 'Routes',
       href: '/routes',
       icon: MapPin,
-      roles: ['admin']
+      roles: ['admin', 'branch_manager']
     },
     {
       name: 'Buses',
       href: '/buses',
       icon: Bus,
-      roles: ['admin']
+      roles: ['admin', 'branch_manager']
     },
     {
       name: 'Branches',
@@ -50,13 +51,13 @@ const Sidebar: React.FC = () => {
       name: 'Payments',
       href: '/payments',
       icon: CreditCard,
-      roles: ['admin', 'parent', 'student']
+      roles: ['admin', 'branch_manager', 'parent_student']
     },
     {
       name: 'Reports',
       href: '/reports',
       icon: FileText,
-      roles: ['admin']
+      roles: ['admin', 'branch_manager']
     },
   ];
 
@@ -102,7 +103,10 @@ const Sidebar: React.FC = () => {
           </div>
           <div className="ml-3">
             <p className="text-sm font-medium text-claude-900">{user?.name}</p>
-            <p className="text-xs text-claude-500 capitalize">{user?.role}</p>
+            <p className="text-xs text-claude-500 capitalize">
+              {user?.role === 'branch_manager' ? 'Branch Manager' : 
+               user?.role === 'parent_student' ? 'Parent/Student' : 'Admin'}
+            </p>
           </div>
         </div>
       </div>
