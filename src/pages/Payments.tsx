@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Plus, Search, Filter, Eye, CreditCard, Calendar, User } from 'lucide-react';
+import { Plus, Search, Filter, Eye, CreditCard, Calendar, User, FileText } from 'lucide-react';
 import { useDatabase } from '../hooks/useDatabase';
 import { Payment } from '../types';
 import CustomButton from '../components/UI/CustomButton';
@@ -7,6 +7,9 @@ import { Button } from '../components/ui/button';
 import Modal from '../components/UI/Modal';
 import DataTable from '../components/UI/DataTable';
 import PaymentForm from '../components/Forms/PaymentForm';
+import jsPDF from 'jspdf';
+import * as RadixSelect from '@radix-ui/react-select';
+import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 
 const Payments: React.FC = () => {
   const { payments, students, routes, paymentsLoading } = useDatabase();
@@ -16,10 +19,6 @@ const Payments: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<string>('all');
-
-  if (paymentsLoading) {
-    return <div className="flex justify-center items-center h-64">Loading payments...</div>;
-  }
 
   const filteredPayments = useMemo(() => {
     let filtered = payments;
@@ -66,6 +65,10 @@ const Payments: React.FC = () => {
     return filtered.sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime());
   }, [payments, searchTerm, statusFilter, paymentMethodFilter, dateFilter]);
 
+  if (paymentsLoading) {
+    return <div className="flex justify-center items-center h-64">Loading payments...</div>;
+  }
+
   const handleAddPayment = () => {
     setIsModalOpen(true);
   };
@@ -76,6 +79,113 @@ const Payments: React.FC = () => {
 
   const getTotalAmount = () => {
     return filteredPayments.reduce((sum, payment) => sum + payment.amount, 0);
+  };
+
+  const handleDownloadPaymentReceipt = (payment: Payment) => {
+    if (!payment || payment.status !== 'completed') return;
+    
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    
+    // Calculate dynamic content height
+    let contentHeight = 20; // Base height for header
+    const hasStudentId = payment.studentId && payment.studentId.trim() !== '';
+    
+    // Count non-empty fields to determine receipt height
+    const fields = [
+      { label: 'Student Name', value: payment.studentName },
+      { label: 'Student ID', value: hasStudentId ? payment.studentId : '' },
+      { label: 'Amount Paid', value: `₹${payment.amount.toLocaleString()}` },
+      { label: 'Payment Method', value: payment.paymentMethod }
+    ].filter(field => field.value && field.value.toString().trim() !== '');
+    
+    // Calculate receipt height based on content
+    contentHeight += fields.length * 8 + 40; // Content + spacing
+    
+    let y = 15;
+    const startX = 20;
+    const pageWidth = 170; // A4 width minus margins
+    
+    // Draw border with dynamic height
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(0.5);
+    doc.rect(15, 10, pageWidth, contentHeight);
+    
+    // Header section
+    doc.setFillColor(34, 139, 34);
+    doc.rect(15, 10, pageWidth, 15, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text('PAYMENT RECEIPT', 100, y + 8, { align: 'center' });
+    doc.setTextColor(0, 0, 0);
+    
+    y += 25;
+    
+    // Receipt number and date
+    const receiptNo = payment.transactionId;
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Receipt No: ${receiptNo}`, startX, y);
+    doc.text(`Date: ${new Date(payment.paymentDate).toLocaleDateString()}`, 150, y);
+    
+    y += 12;
+    
+    // Divider line
+    doc.setLineWidth(0.3);
+    doc.line(startX, y, startX + pageWidth - 10, y);
+    
+    y += 8;
+    
+    // Content section - only show non-empty fields
+    doc.setFontSize(12);
+    fields.forEach((field, index) => {
+      if (field.value) {
+        doc.setFont('helvetica', 'normal');
+        doc.text(`${field.label}:`, startX, y);
+        doc.setFont('helvetica', 'bold');
+        
+        // Special formatting for amount
+        if (field.label === 'Amount Paid') {
+          doc.setTextColor(34, 139, 34);
+          doc.text(field.value.toString(), startX + 50, y);
+          doc.setTextColor(0, 0, 0);
+        } else {
+          doc.text(field.value.toString(), startX + 50, y);
+        }
+        
+        y += 8;
+      }
+    });
+    
+    // Add some spacing before footer
+    y += 4;
+    
+    // Divider line
+    doc.setLineWidth(0.3);
+    doc.line(startX, y, startX + pageWidth - 10, y);
+    
+    y += 8;
+    
+    // Footer message
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(11);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Thank you for your payment!', startX, y);
+    
+    // Signature line (only if there's space)
+    if (y + 15 < contentHeight + 10) {
+      y += 10;
+      doc.setTextColor(0, 0, 0);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.line(startX + 100, y, startX + 160, y);
+      doc.text('Authorized Signature', startX + 130, y + 5, { align: 'center' });
+    }
+    
+    // Save with more descriptive filename
+    const studentName = payment.studentName.replace(/[^a-zA-Z0-9]/g, '_');
+    const dateStr = new Date(payment.paymentDate).toISOString().split('T')[0];
+    doc.save(`Payment_Receipt_${studentName}_${dateStr}_${payment.transactionId}.pdf`);
   };
 
   const columns = [
@@ -167,7 +277,7 @@ const Payments: React.FC = () => {
     {
       key: 'actions',
       header: 'Actions',
-      render: (_: any, payment: Payment) => (
+      render: (_: unknown, payment: Payment) => (
         <div className="flex space-x-2">
           <CustomButton
             variant="ghost"
@@ -177,6 +287,16 @@ const Payments: React.FC = () => {
             title="View Details"
           >
             <Eye className="h-4 w-4" />
+          </CustomButton>
+          <CustomButton
+            variant="ghost"
+            size="sm"
+            onClick={() => handleDownloadPaymentReceipt(payment)}
+            className="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+            title="Download Receipt"
+            disabled={payment.status !== 'completed'}
+          >
+            <FileText className="h-4 w-4" />
           </CustomButton>
         </div>
       )
@@ -270,39 +390,197 @@ const Payments: React.FC = () => {
             />
           </div>
           
-          <select
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+          <RadixSelect.Root
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onValueChange={value => setStatusFilter(value)}
           >
-            <option value="all">All Status</option>
-            <option value="completed">Completed</option>
-            <option value="pending">Pending</option>
-            <option value="failed">Failed</option>
-          </select>
+            <RadixSelect.Trigger
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all flex items-center justify-between"
+              aria-label="Status Filter"
+            >
+              <RadixSelect.Value placeholder="All Status" />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="all"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>All Status</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="completed"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Completed</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="pending"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Pending</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="failed"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Failed</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
           
-          <select
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+          <RadixSelect.Root
             value={paymentMethodFilter}
-            onChange={(e) => setPaymentMethodFilter(e.target.value)}
+            onValueChange={value => setPaymentMethodFilter(value)}
           >
-            <option value="all">All Methods</option>
-            <option value="online">Online</option>
-            <option value="cash">Cash</option>
-            <option value="bank_transfer">Bank Transfer</option>
-            <option value="check">Check</option>
-          </select>
+            <RadixSelect.Trigger
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all flex items-center justify-between"
+              aria-label="Payment Method Filter"
+            >
+              <RadixSelect.Value placeholder="All Methods" />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="all"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>All Methods</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="online"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Online</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="cash"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Cash</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="bank_transfer"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Bank Transfer</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="check"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Check</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
           
-          <select
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+          <RadixSelect.Root
             value={dateFilter}
-            onChange={(e) => setDateFilter(e.target.value)}
+            onValueChange={value => setDateFilter(value)}
           >
-            <option value="all">All Time</option>
-            <option value="today">Today</option>
-            <option value="week">Last 7 Days</option>
-            <option value="month">Last 30 Days</option>
-          </select>
+            <RadixSelect.Trigger
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all flex items-center justify-between"
+              aria-label="Date Filter"
+            >
+              <RadixSelect.Value placeholder="All Time" />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="all"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>All Time</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="today"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Today</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="week"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Last 7 Days</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="month"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Last 30 Days</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
           
           <Button variant="outline" className="flex items-center border-gray-300 hover:border-blue-500 hover:text-blue-600 transition-all">
             <Filter className="h-4 w-4 mr-2" />

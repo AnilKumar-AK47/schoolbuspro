@@ -1,5 +1,4 @@
-
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Plus, Edit, Trash2, Search, MapPin, Upload } from 'lucide-react';
 import { useDatabase } from '../hooks/useDatabase';
 import { Route } from '../types';
@@ -9,9 +8,11 @@ import DataTable from '../components/UI/DataTable';
 import RouteForm from '../components/Forms/RouteForm';
 import CSVUpload from '../components/Forms/CSVUpload';
 import { useToast } from '../hooks/use-toast';
+import * as RadixSelect from '@radix-ui/react-select';
+import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 
 const Routes: React.FC = () => {
-  const { routes, deleteRoute, routesLoading } = useDatabase();
+  const { routes, deleteRoute, routesLoading, createRoute } = useDatabase();
   const { toast } = useToast();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -67,16 +68,34 @@ const Routes: React.FC = () => {
     setEditingRoute(null);
   };
 
-  const handleBulkUpload = async (csvData: any[]) => {
+  const handleBulkUpload = async (csvData: Record<string, unknown>[]) => {
     try {
       console.log('Bulk upload data:', csvData);
+      const routesToCreate = csvData.map(item => ({
+        name: item.name as string,
+        routeId: item.routeId as string,
+        startPoint: item.startPoint as string,
+        endPoint: item.endPoint as string,
+        distance: parseFloat(item.distance as string),
+        status: item.status as 'active' | 'inactive',
+      }));
+
+      for (const route of routesToCreate) {
+        await createRoute(route);
+      }
+
       toast({
         title: "Success",
         description: `Successfully uploaded ${csvData.length} routes`,
       });
+      setIsBulkUploadOpen(false); // Close the bulk upload modal after successful upload
     } catch (error) {
       console.error('Error processing bulk upload:', error);
-      throw error;
+      toast({
+        title: "Error",
+        description: "Failed to upload routes. Please check the CSV format and try again.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -85,9 +104,7 @@ const Routes: React.FC = () => {
     'routeId',
     'startPoint',
     'endPoint',
-    'monthlyFee',
     'distance',
-    'intermediateStops',
     'status'
   ];
 
@@ -139,14 +156,6 @@ const Routes: React.FC = () => {
       )
     },
     {
-      key: 'monthlyFee',
-      header: 'Monthly Fee',
-      sortable: true,
-      render: (value: number) => (
-        <span className="font-medium text-green-600">₹{value}</span>
-      )
-    },
-    {
       key: 'status',
       header: 'Status',
       sortable: true,
@@ -161,7 +170,7 @@ const Routes: React.FC = () => {
     {
       key: 'actions',
       header: 'Actions',
-      render: (_: any, route: Route) => (
+      render: (_value: unknown, route: Route) => (
         <div className="flex space-x-2">
           <CustomButton
             variant="ghost"
@@ -221,15 +230,57 @@ const Routes: React.FC = () => {
             />
           </div>
           
-          <select
-            className="input-field"
+          <RadixSelect.Root
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onValueChange={value => setStatusFilter(value)}
           >
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
+            <RadixSelect.Trigger
+              className="input-field flex items-center justify-between"
+              aria-label="Status Filter"
+            >
+              <RadixSelect.Value placeholder="All Status" />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="all"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>All Status</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="active"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Active</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="inactive"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Inactive</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
 
           <div className="flex items-center text-sm text-gray-600">
             <span className="font-medium mr-2">Total Routes:</span>

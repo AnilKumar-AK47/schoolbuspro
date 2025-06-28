@@ -3,11 +3,30 @@ import { useDatabase } from '../../hooks/useDatabase';
 import { Payment, Student } from '../../types';
 import CustomButton from '../UI/CustomButton';
 import { useToast } from '../../hooks/use-toast';
+import { calculateDistanceBasedFee, getMonthlyFeeFromAnnual } from '../../lib/utils';
+import * as RadixSelect from '@radix-ui/react-select';
+import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 
 interface PaymentFormProps {
   preSelectedStudent?: Student | null;
   onClose: () => void;
+  
+
 }
+
+// Helper to get annual fee for a student
+const getStudentAnnualFee = (student: Student): number => {
+  if (student.distanceFromEndpoint && student.distanceFromEndpoint > 0) {
+    return calculateDistanceBasedFee(student.distanceFromEndpoint);
+  }
+  return student.annualFee;
+};
+
+// Helper to get correct annual pending for a student
+const getStudentAnnualPending = (student: Student): number => {
+  const annualFee = getStudentAnnualFee(student);
+  return Math.max(annualFee - student.totalPaid, 0);
+};
 
 const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }) => {
   const { students, routes, createPayment, updateStudent } = useDatabase();
@@ -47,6 +66,12 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
       }
 
       const route = routes.find(r => r.id === selectedStudent.assignedRouteId);
+      
+      // Calculate annual fee based on distance
+      let annualFee = 0;
+      if (selectedStudent.distanceFromEndpoint && selectedStudent.distanceFromEndpoint > 0) {
+        annualFee = calculateDistanceBasedFee(selectedStudent.distanceFromEndpoint);
+      }
 
       const payment: Omit<Payment, 'id' | 'createdAt'> = {
         transactionId: `TXN${Date.now()}`,
@@ -56,7 +81,8 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
         paymentDate: new Date().toISOString(),
         paymentMethod: formData.paymentMethod,
         routeId: selectedStudent.assignedRouteId || '',
-        routeFee: route?.monthlyFee || 0,
+        annualFee: getMonthlyFeeFromAnnual(annualFee),
+
         status: 'completed',
         description: formData.description || 'Payment recorded by admin',
       };
@@ -110,39 +136,78 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
           <label htmlFor="studentId" className="block text-sm font-medium text-claude-700 mb-1">
             Select Student *
           </label>
-          <select
-            id="studentId"
-            name="studentId"
-            required
-            className="input-field"
+          <RadixSelect.Root
             value={formData.studentId}
-            onChange={handleChange}
+            onValueChange={value =>
+              setFormData(prev => ({
+                ...prev,
+                studentId: value
+              }))
+            }
             disabled={!!preSelectedStudent}
           >
-            <option value="">Choose a student...</option>
-            {students.filter(student => student.status === 'active').map(student => (
-              <option key={student.id} value={student.id}>
-                {student.fullName} (ID: {student.studentId}) - Balance: ₹{student.pendingBalance}
-              </option>
-            ))}
-          </select>
+            <RadixSelect.Trigger
+              className="input-field flex items-center justify-between"
+              id="studentId"
+              aria-label="Select Student"
+            >
+              <RadixSelect.Value placeholder="Choose a student..." />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  {students.filter(student => student.status === 'active').map(student => {
+                    const distanceInfo = student.distanceFromEndpoint ? ` - ${student.distanceFromEndpoint}km` : '';
+                    const annualBalance = getStudentAnnualPending(student);
+                    return (
+                      <RadixSelect.Item
+                        key={student.id}
+                        value={student.id}
+                        className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                      >
+                        <RadixSelect.ItemText>
+                          {student.fullName} ({student.class === 'junior inter' ? 'Jr. Inter' : 'Sr. Inter'}) - ID: {student.studentId}{distanceInfo} - Annual Balance: ₹{annualBalance.toLocaleString()}
+                        </RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator className="ml-auto">
+                          <CheckIcon />
+                        </RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                    );
+                  })}
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
         </div>
 
         {selectedStudent && (
           <div className="md:col-span-2 bg-claude-50 border border-claude-200 rounded-lg p-4">
             <h3 className="text-sm font-medium text-claude-900 mb-2">Student Information</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
               <div>
-                <p className="font-medium text-claude-700">Route Fee:</p>
-                <p className="text-claude-600">₹{selectedStudent.routeFee}/month</p>
+                <p className="font-medium text-claude-700">Class:</p>
+                <p className="text-claude-600">{selectedStudent.class === 'junior inter' ? 'Jr. Inter' : 'Sr. Inter'}</p>
               </div>
               <div>
-                <p className="font-medium text-claude-700">Total Paid:</p>
-                <p className="text-success-600">₹{selectedStudent.totalPaid}</p>
+                <p className="font-medium text-claude-700">Annual Fee:</p>
+                <p className="text-claude-600">₹{selectedStudent ? getStudentAnnualFee(selectedStudent).toLocaleString() : ''}/year</p>
               </div>
               <div>
-                <p className="font-medium text-claude-700">Pending Balance:</p>
-                <p className="text-danger-600">₹{selectedStudent.pendingBalance}</p>
+                <p className="font-medium text-claude-700">Total Paid (Annual):</p>
+                <p className="text-success-600">₹{selectedStudent ? Math.min(selectedStudent.totalPaid, getStudentAnnualFee(selectedStudent)).toLocaleString() : ''}</p>
+              </div>
+              <div>
+                <p className="font-medium text-claude-700">Pending Balance (Annual):</p>
+                <p className="text-danger-600">
+                  ₹{selectedStudent ? getStudentAnnualPending(selectedStudent).toLocaleString() : ''}
+                </p>
               </div>
             </div>
           </div>
@@ -170,19 +235,72 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
           <label htmlFor="paymentMethod" className="block text-sm font-medium text-claude-700 mb-1">
             Payment Method *
           </label>
-          <select
-            id="paymentMethod"
-            name="paymentMethod"
-            required
-            className="input-field"
+          <RadixSelect.Root
             value={formData.paymentMethod}
-            onChange={handleChange}
+            onValueChange={value =>
+              setFormData(prev => ({
+                ...prev,
+                paymentMethod: value as 'online' | 'cash' | 'bank_transfer' | 'check'
+              }))
+            }
           >
-            <option value="online">Online Payment</option>
-            <option value="cash">Cash</option>
-            <option value="bank_transfer">Bank Transfer</option>
-            <option value="check">Check</option>
-          </select>
+            <RadixSelect.Trigger
+              className="input-field flex items-center justify-between"
+              id="paymentMethod"
+              aria-label="Payment Method"
+            >
+              <RadixSelect.Value placeholder="Select payment method" />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="online"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Online Payment</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="cash"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Cash</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="bank_transfer"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Bank Transfer</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="check"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Check</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
         </div>
       </div>
 
@@ -207,7 +325,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
           <div className="text-sm text-primary-700">
             <p>Student: <strong>{selectedStudent.fullName}</strong></p>
             <p>Payment Amount: <strong>₹{formData.amount}</strong></p>
-            <p>New Balance: <strong>₹{Math.max(0, selectedStudent.pendingBalance - formData.amount)}</strong></p>
+            {/* <p>New Balance: <strong>₹{Math.max(0, selectedStudent.pendingBalance - formData.amount)}</strong></p> */}
           </div>
         </div>
       )}

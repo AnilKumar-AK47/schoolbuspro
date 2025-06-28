@@ -1,9 +1,11 @@
 import React, { createContext, useContext, useReducer, ReactNode, useEffect } from 'react';
-import { Student, Route, Bus, Payment, User, DashboardStats, MonthlyPlan, RouteChange, Branch } from '../types';
-import { mockStudents, mockRoutes, mockBuses, mockPayments } from '../data/mockData';
+import { UserProfile } from '@/hooks/useAuth';
+import { Student, Route, Bus, Payment, Branch, DashboardStats, MonthlyPlan, RouteChange } from '../types';
+import { useAuthContext } from '@/components/Auth/AuthContext';
+import { studentsService, routesService, busesService, paymentsService, branchesService } from '@/services/database';
 
 interface AppState {
-  user: User | null;
+  user: UserProfile | null;
   students: Student[];
   routes: Route[];
   buses: Bus[];
@@ -15,7 +17,7 @@ interface AppState {
 }
 
 type AppAction =
-  | { type: 'SET_USER'; payload: User | null }
+  | { type: 'SET_USER'; payload: UserProfile | null }
   | { type: 'SET_LOADING'; payload: boolean }
   | { type: 'SET_ERROR'; payload: string | null }
   | { type: 'ADD_STUDENT'; payload: Student }
@@ -35,56 +37,16 @@ type AppAction =
   | { type: 'LOAD_DATA'; payload: { students: Student[]; routes: Route[]; buses: Bus[]; payments: Payment[]; branches: Branch[] } };
 
 const initialState: AppState = {
-  user: {
-    id: '1',
-    name: 'Admin User',
-    email: 'admin@school.com',
-    role: 'admin',
-    createdAt: new Date().toISOString(),
-  },
+  user: null,
   students: [],
   routes: [],
   buses: [],
   payments: [],
   branches: [],
   monthlyPlans: [],
-  loading: false,
+  loading: true,
   error: null,
 };
-
-// Mock branches data
-const mockBranches: Branch[] = [
-  {
-    id: '1',
-    name: 'Main Campus',
-    branchId: 'MC001',
-    address: '123 Education Street, Knowledge District',
-    contactPerson: 'Dr. Rajesh Kumar',
-    contactPhone: '+91 98765 43210',
-    contactEmail: 'rajesh@school.com',
-    city: 'Mumbai',
-    state: 'Maharashtra',
-    pincode: '400001',
-    status: 'active',
-    createdAt: '2024-01-01T00:00:00Z',
-    updatedAt: '2024-01-01T00:00:00Z',
-  },
-  {
-    id: '2',
-    name: 'North Campus',
-    branchId: 'NC002',
-    address: '456 Learning Avenue, Academic Zone',
-    contactPerson: 'Ms. Priya Sharma',
-    contactPhone: '+91 87654 32109',
-    contactEmail: 'priya@school.com',
-    city: 'Delhi',
-    state: 'Delhi',
-    pincode: '110001',
-    status: 'active',
-    createdAt: '2024-01-15T00:00:00Z',
-    updatedAt: '2024-01-15T00:00:00Z',
-  },
-];
 
 const appReducer = (state: AppState, action: AppAction): AppState => {
   switch (action.type) {
@@ -162,7 +124,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
     case 'ADD_PAYMENT':
       return { ...state, payments: [...state.payments, action.payload] };
     case 'UPDATE_STUDENT_ROUTE':
-      const { studentId, newRouteId, reason } = action.payload;
+      { const { studentId, newRouteId, reason } = action.payload;
       const student = state.students.find(s => s.id === studentId);
       const newRoute = state.routes.find(r => r.id === newRouteId);
       
@@ -171,14 +133,19 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       const currentMonth = new Date().toISOString().substring(0, 7);
       const oldRoute = state.routes.find(r => r.id === student.assignedRouteId);
       
+      // Calculate fee based on student's distance
+      const newFee = student.distanceFromEndpoint 
+        ? Math.round((student.distanceFromEndpoint / 12) * 1000) // Assuming annual fee calculation
+        : 0;
+      
       const routeChange: RouteChange = {
         id: Date.now().toString(),
         fromRouteId: student.assignedRouteId,
         toRouteId: newRouteId,
         fromRouteName: oldRoute ? oldRoute.name : 'No Route',
         toRouteName: newRoute ? newRoute.name : 'No Route',
-        fromFee: student.routeFee,
-        toFee: newRoute ? newRoute.monthlyFee : 0,
+        fromFee: student.annualFee,
+        toFee: newRoute ? newFee : 0,
         changeDate: new Date().toISOString(),
         effectiveMonth: currentMonth,
         reason,
@@ -187,15 +154,15 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
       const updatedStudent = {
         ...student,
         assignedRouteId: newRouteId,
-        routeFee: newRoute ? newRoute.monthlyFee : 0,
+        annualFee: newRoute ? newFee : 0,
         routeChangeHistory: [...(student.routeChangeHistory || []), routeChange],
         updatedAt: new Date().toISOString(),
-      };
+      } as Student;
 
       return {
         ...state,
         students: state.students.map(s => s.id === studentId ? updatedStudent : s)
-      };
+      }; }
     default:
       return state;
   }
@@ -213,25 +180,41 @@ const AppContext = createContext<{
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(appReducer, initialState);
+  const { profile, isAuthenticated } = useAuthContext();
 
   useEffect(() => {
-    // Load mock data on initialization and generate monthly plans
-    const studentsWithHistory = mockStudents.map(student => ({
-      ...student,
-      routeChangeHistory: student.routeChangeHistory || []
-    }));
-    
-    dispatch({
-      type: 'LOAD_DATA',
-      payload: {
-        students: studentsWithHistory,
-        routes: mockRoutes,
-        buses: mockBuses,
-        payments: mockPayments,
-        branches: mockBranches,
+    if (profile) {
+      dispatch({ type: 'SET_USER', payload: profile });
+    }
+  }, [profile]);
+
+  useEffect(() => {
+    const loadData = async () => {
+      dispatch({ type: 'SET_LOADING', payload: true });
+      try {
+        const [students, routes, buses, payments, branches] = await Promise.all([
+          studentsService.getAll(),
+          routesService.getAll(),
+          busesService.getAll(),
+          paymentsService.getAll(),
+          branchesService.getAll()
+        ]);
+        dispatch({ type: 'LOAD_DATA', payload: { students, routes, buses, payments, branches } });
+      } catch (err: unknown) {
+        const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+        dispatch({ type: 'SET_ERROR', payload: errorMessage });
+      } finally {
+        dispatch({ type: 'SET_LOADING', payload: false });
       }
-    });
-  }, []);
+    };
+
+    if (isAuthenticated) {
+      loadData();
+    } else {
+      dispatch({ type: 'LOAD_DATA', payload: { students: [], routes: [], buses: [], payments: [], branches: [] } });
+      dispatch({ type: 'SET_LOADING', payload: false });
+    }
+  }, [isAuthenticated]);
 
   const getDashboardStats = (): DashboardStats => {
     const totalStudents = state.students.length;
@@ -270,7 +253,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         ...student,
         totalPaid: student.totalPaid + payment,
         pendingBalance: Math.max(0, student.pendingBalance - payment),
-      };
+      } as Student;
       dispatch({ type: 'UPDATE_STUDENT', payload: updatedStudent });
     }
   };
@@ -287,7 +270,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const monthStr = d.toISOString().substring(0, 7);
       
       let activeRoute = state.routes.find(r => r.id === student.assignedRouteId);
-      let activeFee = student.routeFee;
+      let activeFee = student.annualFee;
       
       const changeInMonth = student.routeChangeHistory?.find(change => 
         change.effectiveMonth === monthStr
@@ -336,6 +319,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useApp = () => {
   const context = useContext(AppContext);
   if (!context) {

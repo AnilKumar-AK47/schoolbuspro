@@ -124,7 +124,7 @@ export type Database = {
           id: string
           payment_date: string
           payment_method: string
-          route_fee: number
+          annual_fee: number
           route_id: string | null
           status: string
           student_id: string
@@ -138,7 +138,7 @@ export type Database = {
           id?: string
           payment_date: string
           payment_method: string
-          route_fee?: number
+          annual_fee?: number
           route_id?: string | null
           status?: string
           student_id: string
@@ -152,7 +152,7 @@ export type Database = {
           id?: string
           payment_date?: string
           payment_method?: string
-          route_fee?: number
+          annual_fee?: number
           route_id?: string | null
           status?: string
           student_id?: string
@@ -291,8 +291,6 @@ export type Database = {
           distance: number | null
           end_point: string
           id: string
-          intermediate_stops: string[] | null
-          monthly_fee: number
           name: string
           route_id: string
           start_point: string
@@ -305,8 +303,6 @@ export type Database = {
           distance?: number | null
           end_point: string
           id?: string
-          intermediate_stops?: string[] | null
-          monthly_fee: number
           name: string
           route_id: string
           start_point: string
@@ -319,8 +315,6 @@ export type Database = {
           distance?: number | null
           end_point?: string
           id?: string
-          intermediate_stops?: string[] | null
-          monthly_fee?: number
           name?: string
           route_id?: string
           start_point?: string
@@ -350,7 +344,7 @@ export type Database = {
           id: string
           pending_balance: number
           phone: string
-          route_fee: number
+          annual_fee: number
           status: string
           student_id: string
           total_paid: number
@@ -369,7 +363,7 @@ export type Database = {
           id?: string
           pending_balance?: number
           phone: string
-          route_fee?: number
+          annual_fee?: number
           status?: string
           student_id: string
           total_paid?: number
@@ -388,7 +382,7 @@ export type Database = {
           id?: string
           pending_balance?: number
           phone?: string
-          route_fee?: number
+          annual_fee?: number
           status?: string
           student_id?: string
           total_paid?: number
@@ -418,6 +412,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      
+      fee_slabs: {
+        Row: {
+          id: string;
+          min_distance: number;
+          max_distance: number;
+          annual_fee: number;
+        }
+        Insert: {
+          id?: string;
+          min_distance: number;
+          max_distance: number;
+          annual_fee: number;
+        }
+        Update: {
+          id?: string;
+          min_distance?: number;
+          max_distance?: number;
+          annual_fee?: number;
+        }
+        Relationships: []
       }
     }
     Views: {
@@ -553,3 +569,6 @@ export const Constants = {
     },
   },
 } as const
+
+export type FeeSlab = Database['public']['Tables']['fee_slabs']['Row'];
+

@@ -1,7 +1,14 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { studentsService, routesService, busesService, branchesService, paymentsService } from '../services/database';
-import { Student, Route, Bus, Branch, Payment } from '../types';
+import {
+  studentsService,
+  routesService,
+  busesService,
+  branchesService,
+  paymentsService,
+  feeSlabsService,
+} from '../services/database';
+import { Student, Route, Bus, Branch, Payment, FeeSlab } from '../types';
 
 export const useDatabase = () => {
   const queryClient = useQueryClient();
@@ -14,24 +21,18 @@ export const useDatabase = () => {
 
   const createStudentMutation = useMutation({
     mutationFn: studentsService.create,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['students'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['students'] }),
   });
 
   const updateStudentMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<Student> }) =>
       studentsService.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['students'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['students'] }),
   });
 
   const deleteStudentMutation = useMutation({
     mutationFn: studentsService.delete,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['students'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['students'] }),
   });
 
   // Routes
@@ -42,24 +43,18 @@ export const useDatabase = () => {
 
   const createRouteMutation = useMutation({
     mutationFn: routesService.create,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['routes'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['routes'] }),
   });
 
   const updateRouteMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<Route> }) =>
       routesService.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['routes'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['routes'] }),
   });
 
   const deleteRouteMutation = useMutation({
     mutationFn: routesService.delete,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['routes'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['routes'] }),
   });
 
   // Buses
@@ -70,24 +65,18 @@ export const useDatabase = () => {
 
   const createBusMutation = useMutation({
     mutationFn: busesService.create,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['buses'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['buses'] }),
   });
 
   const updateBusMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<Bus> }) =>
       busesService.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['buses'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['buses'] }),
   });
 
   const deleteBusMutation = useMutation({
     mutationFn: busesService.delete,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['buses'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['buses'] }),
   });
 
   // Branches
@@ -98,24 +87,18 @@ export const useDatabase = () => {
 
   const createBranchMutation = useMutation({
     mutationFn: branchesService.create,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['branches'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['branches'] }),
   });
 
   const updateBranchMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<Branch> }) =>
       branchesService.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['branches'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['branches'] }),
   });
 
   const deleteBranchMutation = useMutation({
     mutationFn: branchesService.delete,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['branches'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['branches'] }),
   });
 
   // Payments
@@ -130,6 +113,28 @@ export const useDatabase = () => {
       queryClient.invalidateQueries({ queryKey: ['payments'] });
       queryClient.invalidateQueries({ queryKey: ['students'] });
     },
+  });
+
+  // Fee Slabs
+  const feeSlabsQuery = useQuery({
+    queryKey: ['feeSlabs'],
+    queryFn: feeSlabsService.getAll,
+  });
+
+  const createFeeSlabMutation = useMutation({
+    mutationFn: feeSlabsService.create,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['feeSlabs'] }),
+  });
+
+  const updateFeeSlabMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Partial<FeeSlab> }) =>
+      feeSlabsService.update(id, data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['feeSlabs'] }),
+  });
+
+  const deleteFeeSlabMutation = useMutation({
+    mutationFn: feeSlabsService.delete,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['feeSlabs'] }),
   });
 
   return {
@@ -165,5 +170,12 @@ export const useDatabase = () => {
     payments: paymentsQuery.data || [],
     paymentsLoading: paymentsQuery.isLoading,
     createPayment: createPaymentMutation.mutateAsync,
+
+    // Fee Slabs
+    feeSlabs: feeSlabsQuery.data || [],
+    feeSlabsLoading: feeSlabsQuery.isLoading,
+    createFeeSlab: createFeeSlabMutation.mutateAsync,
+    updateFeeSlab: updateFeeSlabMutation.mutateAsync,
+    deleteFeeSlab: deleteFeeSlabMutation.mutateAsync,
   };
 };

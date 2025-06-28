@@ -1,12 +1,14 @@
-
 import React from 'react';
 import { useDatabase } from '../hooks/useDatabase';
-import { Student } from '../types';
+import { FeeSlab, Student } from '../types';
 import DataTable from './UI/DataTable';
+import { calculateDistanceBasedFee } from '@/lib/utils';
 
 interface StudentTransactionsProps {
   student: Student;
   onClose: () => void;
+  // feeSlabs: FeeSlab[]; // ✅ Add this
+
 }
 
 const StudentTransactions: React.FC<StudentTransactionsProps> = ({ student, onClose }) => {
@@ -75,18 +77,48 @@ const StudentTransactions: React.FC<StudentTransactionsProps> = ({ student, onCl
         <h3 className="text-lg font-medium text-claude-900 mb-2">
           Transaction History for {student.fullName}
         </h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
           <div>
             <p className="font-medium text-claude-700">Student ID:</p>
             <p className="text-claude-600">{student.studentId}</p>
           </div>
           <div>
+            <p className="font-medium text-claude-700">Annual Fee:</p>
+            <p className="text-claude-600">
+              ₹{(() => {
+                let annualFee = student.annualFee;
+                if (student.distanceFromEndpoint && student.distanceFromEndpoint > 0) {
+                  annualFee = calculateDistanceBasedFee(student.distanceFromEndpoint);
+                }
+                return annualFee.toLocaleString();
+              })()}
+            </p>
+          </div>
+          <div>
             <p className="font-medium text-claude-700">Total Paid:</p>
-            <p className="text-success-600">₹{student.totalPaid}</p>
+            <p className="text-success-600">₹{student.totalPaid.toLocaleString()}</p>
           </div>
           <div>
             <p className="font-medium text-claude-700">Pending Balance:</p>
-            <p className="text-danger-600">₹{student.pendingBalance}</p>
+            <p className={(() => {
+              let annualFee = student.annualFee;
+              if (student.distanceFromEndpoint && student.distanceFromEndpoint > 0) {
+                annualFee = calculateDistanceBasedFee(student.distanceFromEndpoint);
+              }
+              const pending = Math.max(annualFee - student.totalPaid, 0);
+              return pending > 0 ? 'text-danger-600' : 'text-success-600';
+            })()}>
+              ₹{(() => {
+                // Calculate annual fee
+                let annualFee = student.annualFee;
+                if (student.distanceFromEndpoint && student.distanceFromEndpoint > 0) {
+                  annualFee = calculateDistanceBasedFee(student.distanceFromEndpoint);
+                }
+                // Calculate pending as annualFee - totalPaid
+                const pending = Math.max(annualFee - student.totalPaid, 0);
+                return pending.toLocaleString();
+              })()}
+            </p>
           </div>
         </div>
       </div>

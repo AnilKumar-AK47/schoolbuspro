@@ -3,6 +3,8 @@ import { useDatabase } from '../../hooks/useDatabase';
 import { Branch } from '../../types';
 import CustomButton from '../UI/CustomButton';
 import { useToast } from '../../hooks/use-toast';
+import * as RadixSelect from '@radix-ui/react-select';
+import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 
 interface BranchFormProps {
   branch?: Branch | null;
@@ -249,16 +251,54 @@ const BranchForm: React.FC<BranchFormProps> = ({ branch, onClose }) => {
           <label htmlFor="status" className="block text-sm font-medium text-claude-700 mb-1">
             Status
           </label>
-          <select
-            id="status"
-            name="status"
-            className="input-field"
+          <RadixSelect.Root
             value={formData.status}
-            onChange={handleChange}
+            onValueChange={value =>
+              setFormData(prev => ({
+                ...prev,
+                status: value as 'active' | 'inactive'
+              }))
+            }
           >
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
+            <RadixSelect.Trigger
+              className="input-field flex items-center justify-between"
+              id="status"
+              aria-label="Status"
+            >
+              <RadixSelect.Value placeholder="Select status" />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="active"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Active</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="inactive"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Inactive</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
         </div>
       </div>
 

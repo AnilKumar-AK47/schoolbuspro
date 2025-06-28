@@ -3,6 +3,18 @@ import { Download, FileText, Users, DollarSign, Calendar, Filter } from 'lucide-
 import { useDatabase } from '../hooks/useDatabase';
 import CustomButton from '../components/UI/CustomButton';
 import DataTable from '../components/UI/DataTable';
+import { calculateDistanceBasedFee } from '../lib/utils';
+import { Student } from '../types';
+
+type MonthlyPlanReport = {
+  studentId: string;
+  studentName: string;
+  month: string;
+  routeName: string;
+  annualFee: number;
+  status: 'active' | 'inactive';
+  studentStatus: string;
+};
 
 const Reports: React.FC = () => {
   const { students, routes, payments } = useDatabase();
@@ -16,14 +28,24 @@ const Reports: React.FC = () => {
   const studentReport = useMemo(() => {
     return students.map(student => {
       const route = routes.find(r => r.id === student.assignedRouteId);
+      
+      // Calculate annual fee
+      let annualFee = student.annualFee;
+      if (student.distanceFromEndpoint && student.distanceFromEndpoint > 0) {
+        annualFee = calculateDistanceBasedFee(student.distanceFromEndpoint);
+      }
+      
+      // Calculate pending as annualFee - totalPaid
+      const pendingBalance = Math.max(annualFee - student.totalPaid, 0);
+      
       return {
         studentId: student.studentId,
         fullName: student.fullName,
         email: student.email,
         routeName: route ? route.name : 'No Route',
-        monthlyFee: student.routeFee,
+        annualFee: annualFee,
         totalPaid: student.totalPaid,
-        pendingBalance: student.pendingBalance,
+        pendingBalance: pendingBalance,
         status: student.status,
       };
     });
@@ -53,33 +75,54 @@ const Reports: React.FC = () => {
       .filter(p => p.status === 'completed')
       .reduce((sum, p) => sum + p.amount, 0);
     
-    const pendingAmount = students.reduce((sum, s) => sum + s.pendingBalance, 0);
+    // Calculate total pending based on annual fees
+    const pendingAmount = students.reduce((sum, s) => {
+      let annualFee = s.annualFee;
+      if (s.distanceFromEndpoint && s.distanceFromEndpoint > 0) {
+        annualFee = calculateDistanceBasedFee(s.distanceFromEndpoint);
+      }
+      const pending = Math.max(annualFee - s.totalPaid, 0);
+      return sum + pending;
+    }, 0);
     
-    const monthlyExpected = students
+    // Calculate annual expected revenue
+    const annualExpected = students
       .filter(s => s.assignedRouteId && s.status === 'active')
-      .reduce((sum, s) => sum + s.routeFee, 0);
+      .reduce((sum, s) => {
+        let annualFee = s.annualFee;
+        if (s.distanceFromEndpoint && s.distanceFromEndpoint > 0) {
+          annualFee = calculateDistanceBasedFee(s.distanceFromEndpoint);
+        }
+        return sum + annualFee;
+      }, 0);
 
     return {
       totalRevenue,
       pendingAmount,
-      monthlyExpected,
-      collectionRate: monthlyExpected > 0 ? (((totalRevenue / monthlyExpected) * 100).toFixed(1)) : '0',
+      annualExpected,
+      collectionRate: annualExpected > 0 ? (((totalRevenue / annualExpected) * 100).toFixed(1)) : '0',
     };
   }, [students, payments]);
 
   const monthlyPlansReport = useMemo(() => {
-    const allPlans: any[] = [];
+    const allPlans: MonthlyPlanReport[] = [];
     
     students.forEach(student => {
       const route = routes.find(r => r.id === student.assignedRouteId);
       const currentMonth = new Date().toISOString().substring(0, 7);
+      
+      // Calculate annual fee
+      let annualFee = student.annualFee;
+      if (student.distanceFromEndpoint && student.distanceFromEndpoint > 0) {
+        annualFee = calculateDistanceBasedFee(student.distanceFromEndpoint);
+      }
       
       allPlans.push({
         studentId: student.studentId,
         studentName: student.fullName,
         month: currentMonth,
         routeName: route?.name || 'No Route',
-        monthlyFee: student.routeFee,
+        annualFee: annualFee,
         status: student.status === 'active' ? 'active' : 'inactive',
         studentStatus: student.status,
       });
@@ -88,13 +131,13 @@ const Reports: React.FC = () => {
     return allPlans.sort((a, b) => a.studentName.localeCompare(b.studentName));
   }, [students, routes]);
 
-  const downloadCSV = (data: any[], filename: string) => {
+  const downloadCSV = <T extends Record<string, unknown>>(data: T[], filename: string) => {
     if (data.length === 0) {
       alert('No data to export');
       return;
     }
 
-    const headers = Object.keys(data[0]);
+    const headers = Object.keys(data[0]) as (keyof T)[];
     const csvContent = [
       headers.join(','),
       ...data.map(row => 
@@ -126,15 +169,20 @@ const Reports: React.FC = () => {
       case 'payments':
         downloadCSV(paymentReport, 'payments_report');
         break;
-      case 'financial':
-        const financialData = [
+      case 'financial': {
+        type FinancialData = {
+          metric: string;
+          value: string | number;
+        };
+        const financialData: FinancialData[] = [
           { metric: 'Total Revenue', value: financialSummary.totalRevenue },
           { metric: 'Pending Amount', value: financialSummary.pendingAmount },
-          { metric: 'Monthly Expected', value: financialSummary.monthlyExpected },
+          { metric: 'Annual Expected', value: financialSummary.annualExpected },
           { metric: 'Collection Rate (%)', value: financialSummary.collectionRate },
         ];
         downloadCSV(financialData, 'financial_summary');
         break;
+      }
       case 'monthly-plans':
         downloadCSV(monthlyPlansReport, 'monthly_plans_report');
         break;
@@ -159,17 +207,17 @@ const Reports: React.FC = () => {
     { key: 'email', header: 'Email' },
     { key: 'routeName', header: 'Route' },
     { 
-      key: 'monthlyFee', 
-      header: 'Monthly Fee',
+      key: 'annualFee', 
+      header: 'Annual Fee',
       render: (value: number) => (
-        <span className="font-semibold text-green-600">₹{value}</span>
+        <span className="font-semibold text-green-600">₹{value.toLocaleString()}</span>
       )
     },
     { 
       key: 'totalPaid', 
       header: 'Total Paid',
       render: (value: number) => (
-        <span className="font-semibold text-blue-600">₹{value}</span>
+        <span className="font-semibold text-blue-600">₹{value.toLocaleString()}</span>
       )
     },
     { 
@@ -177,7 +225,7 @@ const Reports: React.FC = () => {
       header: 'Pending Balance',
       render: (value: number) => (
         <span className={`font-semibold ${value > 0 ? 'text-red-600' : 'text-green-600'}`}>
-          ₹{value}
+          ₹{value.toLocaleString()}
         </span>
       )
     },
@@ -238,9 +286,9 @@ const Reports: React.FC = () => {
     },
     { key: 'routeName', header: 'Route' },
     { 
-      key: 'monthlyFee', 
-      header: 'Monthly Fee',
-      render: (value: number) => `₹${value}`
+      key: 'annualFee', 
+      header: 'Annual Fee',
+      render: (value: number) => `₹${value.toLocaleString()}`
     },
     { 
       key: 'status', 
@@ -382,9 +430,9 @@ const Reports: React.FC = () => {
                 <span className="text-white font-semibold">₹</span>
               </div>
               <div className="ml-3">
-                <p className="text-sm font-medium text-blue-700">Monthly Expected</p>
+                <p className="text-sm font-medium text-blue-700">Annual Expected</p>
                 <p className="text-2xl font-semibold text-blue-900">
-                  ₹{financialSummary.monthlyExpected.toLocaleString()}
+                  ₹{financialSummary.annualExpected.toLocaleString()}
                 </p>
               </div>
             </div>
@@ -466,8 +514,28 @@ const Reports: React.FC = () => {
                 <h3 className="text-lg font-medium text-claude-900 mb-4">Students by Payment Status</h3>
                 <div className="space-y-3">
                   {[
-                    { label: 'Fully Paid', count: students.filter(s => s.pendingBalance === 0).length, color: 'bg-success-500' },
-                    { label: 'Partially Paid', count: students.filter(s => s.pendingBalance > 0 && s.totalPaid > 0).length, color: 'bg-warning-500' },
+                    { 
+                      label: 'Fully Paid', 
+                      count: students.filter(s => {
+                        let annualFee = s.annualFee;
+                        if (s.distanceFromEndpoint && s.distanceFromEndpoint > 0) {
+                          annualFee = calculateDistanceBasedFee(s.distanceFromEndpoint);
+                        }
+                        return s.totalPaid >= annualFee;
+                      }).length, 
+                      color: 'bg-success-500' 
+                    },
+                    { 
+                      label: 'Partially Paid', 
+                      count: students.filter(s => {
+                        let annualFee = s.annualFee;
+                        if (s.distanceFromEndpoint && s.distanceFromEndpoint > 0) {
+                          annualFee = calculateDistanceBasedFee(s.distanceFromEndpoint);
+                        }
+                        return s.totalPaid > 0 && s.totalPaid < annualFee;
+                      }).length, 
+                      color: 'bg-warning-500' 
+                    },
                     { label: 'No Payments', count: students.filter(s => s.totalPaid === 0).length, color: 'bg-danger-500' },
                   ].map((item) => (
                     <div key={item.label} className="flex items-center justify-between">

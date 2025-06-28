@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo } from 'react';
 import {
   Table,
@@ -7,7 +6,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@/components/UI/table";
 import {
   Pagination,
   PaginationContent,
@@ -16,7 +15,7 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from "@/components/ui/pagination";
+} from "@/components/UI/pagination";
 import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import DownloadButton from './DownloadButton';
@@ -24,7 +23,7 @@ import DownloadButton from './DownloadButton';
 interface Column<T> {
   key: keyof T | string;
   header: string;
-  render?: (value: any, row: T, index: number) => React.ReactNode;
+  render?: (value: unknown, row: T, index: number) => React.ReactNode;
   sortable?: boolean;
   className?: string;
 }
@@ -42,7 +41,7 @@ interface DataTableProps<T> {
   showDownload?: boolean;
 }
 
-function DataTable<T extends Record<string, any>>({
+function DataTable<T extends object>({
   data,
   columns,
   loading = false,

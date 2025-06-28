@@ -1,10 +1,9 @@
-
 import React from 'react';
 import { Download } from 'lucide-react';
 import CustomButton from './CustomButton';
 
 interface DownloadButtonProps {
-  data: any[];
+  data: object[];
   filename: string;
   headers?: string[];
 }

@@ -1,4 +1,3 @@
-
 export interface Student {
   id: string;
   fullName: string;
@@ -6,14 +5,19 @@ export interface Student {
   email: string;
   phone: string;
   address: string;
+  pickupLocation?: string;
+  distanceFromEndpoint?: number;
+  class: 'junior inter' | 'senior inter';
   emergencyContact: {
     name: string;
     phone: string;
     relationship: string;
   };
   assignedRouteId: string | null;
+  feeSlabId?: string | null; // ✅ NEW FIELD
   assignedBusId: string | null;
-  routeFee: number;
+  branchId?: string | null;
+  annualFee: number;
   totalPaid: number;
   pendingBalance: number;
   status: 'active' | 'inactive';
@@ -28,9 +32,7 @@ export interface Route {
   routeId: string;
   startPoint: string;
   endPoint: string;
-  monthlyFee: number;
   distance?: number;
-  intermediateStops?: string[];
   branchId?: string | null;
   status: 'active' | 'inactive';
   createdAt: string;
@@ -78,7 +80,7 @@ export interface Payment {
   paymentDate: string;
   paymentMethod: 'cash' | 'online' | 'bank_transfer' | 'check';
   routeId: string;
-  routeFee: number;
+  annualFee: number;
   status: 'completed' | 'pending' | 'failed';
   description?: string;
   createdAt: string;
@@ -86,11 +88,13 @@ export interface Payment {
 
 export interface User {
   id: string;
-  name: string;
+  fullName: string;
   email: string;
-  role: 'admin' | 'parent' | 'student';
-  studentId?: string; // For parent/student roles
+  role: 'admin' | 'branch_manager' | 'parent_student';
+  phone?: string;
+  branchId?: string | null;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface DashboardStats {
@@ -146,3 +150,12 @@ export interface InstallmentOption {
   dueDate: Date;
   status: 'pending' | 'paid' | 'upcoming' | 'overdue';
 }
+
+export type FeeSlab = {
+  id: string;
+  minDistance: number;
+  maxDistance: number;
+  annualFee: number;
+};
+
+

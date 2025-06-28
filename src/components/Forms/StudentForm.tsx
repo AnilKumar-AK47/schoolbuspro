@@ -1,30 +1,41 @@
-
 import React, { useState, useEffect } from 'react';
 import { useDatabase } from '../../hooks/useDatabase';
-import { Student } from '../../types';
+import { FeeSlab, Student } from '../../types';
 import CustomButton from '../UI/CustomButton';
 import { useToast } from '../../hooks/use-toast';
+import { calculateDistanceBasedFee, getMonthlyFeeFromAnnual } from '../../lib/utils';
+import { useAuthContext } from '../Auth/AuthContext';
+import * as RadixSelect from '@radix-ui/react-select';
+import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 
 interface StudentFormProps {
   student?: Student | null;
   onClose: () => void;
+  // feeSlabs: FeeSlab[]; // ✅ Add this
+
 }
 
 const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
-  const { routes, buses, createStudent, updateStudent } = useDatabase();
+  const { routes, buses, branches, feeSlabs, createStudent, updateStudent } = useDatabase();
   const { toast } = useToast();
-  
+  const { profile } = useAuthContext();
+
   const [formData, setFormData] = useState({
     fullName: '',
     studentId: '',
+    class: 'junior inter' as 'junior inter' | 'senior inter',
     email: '',
     phone: '',
     address: '',
+    pickupLocation: '',
+    feeSlabId: '',
+    distanceFromEndpoint: 0,
     emergencyContactName: '',
     emergencyContactPhone: '',
     emergencyContactRelationship: '',
     assignedRouteId: '',
     assignedBusId: '',
+    branchId: '',
     status: 'active' as 'active' | 'inactive',
   });
 
@@ -35,27 +46,67 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
       setFormData({
         fullName: student.fullName,
         studentId: student.studentId,
+        class: student.class,
         email: student.email,
         phone: student.phone,
         address: student.address,
+        pickupLocation: student.pickupLocation || '',
+        feeSlabId: student.feeSlabId || '',
+        distanceFromEndpoint: student.distanceFromEndpoint || 0,
         emergencyContactName: student.emergencyContact.name,
         emergencyContactPhone: student.emergencyContact.phone,
         emergencyContactRelationship: student.emergencyContact.relationship,
         assignedRouteId: student.assignedRouteId || '',
         assignedBusId: student.assignedBusId || '',
+        branchId: student.branchId || '',
         status: student.status,
       });
+    } else {
+      // For new students, auto-set branch for branch managers
+      if (profile?.role === 'branch_manager' && profile.branchId) {
+        setFormData(prev => ({ ...prev, branchId: profile.branchId }));
+      }
     }
-  }, [student]);
+  }, [student, profile]);
 
-  const getRouteFee = (routeId: string) => {
-    const route = routes.find(r => r.id === routeId);
-    return route ? route.monthlyFee : 0;
+  // const getAnnualFee = (routeId: string, distanceFromEndpoint?: number) => {
+  //   const route = routes.find(r => r.id === routeId);
+  //   if (!route) return 0;
+
+  //   // Calculate distance-based fee
+  //   if (distanceFromEndpoint && distanceFromEndpoint > 0) {
+  //     const annualFee = calculateDistanceBasedFee(distanceFromEndpoint);
+  //     return annualFee;
+  //   }
+
+  //   // If no distance is provided, return 0
+  //   return 0;
+  // };
+  const getSelectedFeeSlab = () => {
+    if (formData.feeSlabId) {
+      return feeSlabs.find(fs => fs.id === formData.feeSlabId);
+    }
+    return null;
   };
+  console.log("slabdata", feeSlabs)
 
+
+  const getAnnualFee = () => {
+    // Priority: feeSlabId > distanceFromEndpoint > 0
+    if (formData.feeSlabId) {
+      const feeSlab = feeSlabs.find(fs => fs.id === formData.feeSlabId);
+      return feeSlab ? feeSlab.annualFee : 0;
+    }
+
+    if (formData.distanceFromEndpoint && formData.distanceFromEndpoint > 0) {
+      return calculateDistanceBasedFee(formData.distanceFromEndpoint);
+    }
+
+    return 0;
+  };
   const getAvailableBuses = () => {
     if (!formData.assignedRouteId) return [];
-    return buses.filter(bus => 
+    return buses.filter(bus =>
       bus.assignedRoutes.includes(formData.assignedRouteId) && bus.status === 'active'
     );
   };
@@ -65,14 +116,19 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
     setLoading(true);
 
     try {
-      const routeFee = formData.assignedRouteId ? getRouteFee(formData.assignedRouteId) : 0;
-      
+      // const annualFee = formData.assignedRouteId ? getAnnualFee(formData.assignedRouteId, formData.distanceFromEndpoint) : 0;
+      const annualFee = getAnnualFee();
+
       const studentData = {
         fullName: formData.fullName,
         studentId: formData.studentId,
+        class: formData.class,
         email: formData.email,
         phone: formData.phone,
         address: formData.address,
+        pickupLocation: formData.pickupLocation || undefined,
+        feeSlabId: formData.feeSlabId || null,
+        distanceFromEndpoint: formData.distanceFromEndpoint || undefined,
         emergencyContact: {
           name: formData.emergencyContactName,
           phone: formData.emergencyContactPhone,
@@ -80,9 +136,10 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         },
         assignedRouteId: formData.assignedRouteId || null,
         assignedBusId: formData.assignedBusId || null,
-        routeFee,
+        branchId: formData.branchId || null,
+        annualFee,
         totalPaid: student?.totalPaid || 0,
-        pendingBalance: student?.pendingBalance || routeFee,
+        pendingBalance: student?.pendingBalance || annualFee,
         status: formData.status,
         routeChangeHistory: student?.routeChangeHistory || [], // Add this property back
       };
@@ -119,14 +176,14 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
     setFormData(prev => {
       const newData = {
         ...prev,
-        [name]: value
+        [name]: name === 'distanceFromEndpoint' ? parseFloat(value) || 0 : value
       };
-      
+
       // Clear bus assignment if route changes
       if (name === 'assignedRouteId') {
         newData.assignedBusId = '';
       }
-      
+
       return newData;
     });
   };
@@ -140,6 +197,8 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
   };
 
   const availableBuses = getAvailableBuses();
+  const selectedFeeSlab = getSelectedFeeSlab();
+
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -174,6 +233,116 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
             onChange={handleChange}
             placeholder="Enter student ID"
           />
+        </div>
+
+        <div>
+          <label htmlFor="class" className="block text-sm font-medium text-claude-700 mb-1">
+            Class *
+          </label>
+          <RadixSelect.Root
+            value={formData.class}
+            onValueChange={value =>
+              setFormData(prev => ({
+                ...prev,
+                class: value as 'junior inter' | 'senior inter'
+              }))
+            }
+          >
+            <RadixSelect.Trigger
+              className="input-field flex items-center justify-between"
+              id="class"
+              aria-label="Class"
+            >
+              <RadixSelect.Value placeholder="Select class" />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="junior inter"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Jr. Inter</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="senior inter"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Sr. Inter</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
+        </div>
+
+        <div>
+          <label htmlFor="branchId" className="block text-sm font-medium text-claude-700 mb-1">
+            Branch *
+          </label>
+          <RadixSelect.Root
+            value={formData.branchId}
+            onValueChange={value =>
+              setFormData(prev => ({
+                ...prev,
+                branchId: value
+              }))
+            }
+            disabled={profile?.role === 'branch_manager'}
+          >
+            <RadixSelect.Trigger
+              className="input-field flex items-center justify-between"
+              id="branchId"
+              aria-label="Branch"
+            >
+              <RadixSelect.Value placeholder="Select a branch" />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  {branches.map(branch => (
+                    <RadixSelect.Item
+                      key={branch.id}
+                      value={branch.id}
+                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                    >
+                      <RadixSelect.ItemText>
+                        {branch.name} - {branch.city}
+                      </RadixSelect.ItemText>
+                      <RadixSelect.ItemIndicator className="ml-auto">
+                        <CheckIcon />
+                      </RadixSelect.ItemIndicator>
+                    </RadixSelect.Item>
+                  ))}
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
+          {profile?.role === 'branch_manager' && (
+            <p className="text-xs text-gray-500 mt-1">
+              Students will be assigned to your branch
+            </p>
+          )}
         </div>
 
         <div>
@@ -225,6 +394,10 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         />
       </div>
 
+
+
+
+
       <div className="border-t border-claude-200 pt-6">
         <h3 className="text-lg font-medium text-claude-900 mb-4">Emergency Contact</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -264,68 +437,282 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
             <label htmlFor="emergencyContactRelationship" className="block text-sm font-medium text-claude-700 mb-1">
               Relationship *
             </label>
-            <select
-              id="emergencyContactRelationship"
-              name="emergencyContactRelationship"
-              required
-              className="input-field"
+            <RadixSelect.Root
               value={formData.emergencyContactRelationship}
-              onChange={handleChange}
+              onValueChange={value =>
+                setFormData(prev => ({
+                  ...prev,
+                  emergencyContactRelationship: value
+                }))
+              }
             >
-              <option value="">Select relationship</option>
-              <option value="parent">Parent</option>
-              <option value="guardian">Guardian</option>
-              <option value="sibling">Sibling</option>
-              <option value="relative">Relative</option>
-              <option value="friend">Friend</option>
-              <option value="other">Other</option>
-            </select>
+              <RadixSelect.Trigger
+                className="input-field flex items-center justify-between"
+                id="emergencyContactRelationship"
+                aria-label="Relationship"
+              >
+                <RadixSelect.Value placeholder="Select relationship" />
+                <RadixSelect.Icon>
+                  <ChevronDownIcon />
+                </RadixSelect.Icon>
+              </RadixSelect.Trigger>
+              <RadixSelect.Portal>
+                <RadixSelect.Content
+                  className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                  position="popper"
+                  style={{ width: 'var(--radix-select-trigger-width)' }}
+                >
+                  <RadixSelect.Viewport>
+                    <RadixSelect.Item
+                      value="parent"
+                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                    >
+                      <RadixSelect.ItemText>Parent</RadixSelect.ItemText>
+                      <RadixSelect.ItemIndicator className="ml-auto">
+                        <CheckIcon />
+                      </RadixSelect.ItemIndicator>
+                    </RadixSelect.Item>
+                    <RadixSelect.Item
+                      value="guardian"
+                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                    >
+                      <RadixSelect.ItemText>Guardian</RadixSelect.ItemText>
+                      <RadixSelect.ItemIndicator className="ml-auto">
+                        <CheckIcon />
+                      </RadixSelect.ItemIndicator>
+                    </RadixSelect.Item>
+                    <RadixSelect.Item
+                      value="sibling"
+                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                    >
+                      <RadixSelect.ItemText>Sibling</RadixSelect.ItemText>
+                      <RadixSelect.ItemIndicator className="ml-auto">
+                        <CheckIcon />
+                      </RadixSelect.ItemIndicator>
+                    </RadixSelect.Item>
+                    <RadixSelect.Item
+                      value="relative"
+                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                    >
+                      <RadixSelect.ItemText>Relative</RadixSelect.ItemText>
+                      <RadixSelect.ItemIndicator className="ml-auto">
+                        <CheckIcon />
+                      </RadixSelect.ItemIndicator>
+                    </RadixSelect.Item>
+                    <RadixSelect.Item
+                      value="friend"
+                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                    >
+                      <RadixSelect.ItemText>Friend</RadixSelect.ItemText>
+                      <RadixSelect.ItemIndicator className="ml-auto">
+                        <CheckIcon />
+                      </RadixSelect.ItemIndicator>
+                    </RadixSelect.Item>
+                    <RadixSelect.Item
+                      value="other"
+                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                    >
+                      <RadixSelect.ItemText>Other</RadixSelect.ItemText>
+                      <RadixSelect.ItemIndicator className="ml-auto">
+                        <CheckIcon />
+                      </RadixSelect.ItemIndicator>
+                    </RadixSelect.Item>
+                  </RadixSelect.Viewport>
+                </RadixSelect.Content>
+              </RadixSelect.Portal>
+            </RadixSelect.Root>
           </div>
         </div>
       </div>
 
       <div className="border-t border-claude-200 pt-6">
         <h3 className="text-lg font-medium text-claude-900 mb-4">Route & Bus Assignment</h3>
+        {/* <div className="grid grid-cols-1 md:grid-cols-3 gap-4"> */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4 ">
+          <div>
+            <label htmlFor="pickupLocation" className="block text-sm font-medium text-claude-700 mb-1">
+              Pickup Location
+            </label>
+            <input
+              type="text"
+              id="pickupLocation"
+              name="pickupLocation"
+              className="input-field"
+              value={formData.pickupLocation}
+              onChange={handleChange}
+              placeholder="Enter pickup point/stop name"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="feeSlabId" className="block text-sm font-medium text-claude-700 mb-1">
+              Fee Slab (Distance Range) *
+            </label>
+            <RadixSelect.Root
+              value={formData.feeSlabId}
+              onValueChange={value =>
+                setFormData(prev => ({
+                  ...prev,
+                  feeSlabId: value
+                }))
+              }
+            >
+              <RadixSelect.Trigger
+                className="input-field flex items-center justify-between"
+                id="feeSlabId"
+                aria-label="Fee Slab"
+              >
+                <RadixSelect.Value placeholder="Select distance range" />
+                <RadixSelect.Icon>
+                  <ChevronDownIcon />
+                </RadixSelect.Icon>
+              </RadixSelect.Trigger>
+              <RadixSelect.Portal>
+                <RadixSelect.Content
+                  className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                  position="popper"
+                  style={{ width: 'var(--radix-select-trigger-width)' }}
+                >
+                  <RadixSelect.Viewport>
+                    {feeSlabs
+                      .sort((a, b) => a.minDistance - b.minDistance)
+                      .map(slab => (
+                        <RadixSelect.Item
+                          key={slab.id}
+                          value={slab.id}
+                          className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                        >
+                          <RadixSelect.ItemText>
+                            {slab.minDistance} - {slab.maxDistance} km
+                          </RadixSelect.ItemText>
+                          <RadixSelect.ItemIndicator className="ml-auto">
+                            <CheckIcon />
+                          </RadixSelect.ItemIndicator>
+                        </RadixSelect.Item>
+                      ))}
+                  </RadixSelect.Viewport>
+                </RadixSelect.Content>
+              </RadixSelect.Portal>
+            </RadixSelect.Root>
+          </div>
+
+        </div>
+
+
+        {selectedFeeSlab && (
+          <div className="p-4 bg-green-50 border border-green-200 mb-4 rounded-lg">
+            <h4 className="text-sm font-medium text-green-800 mb-2">Fee Calculation</h4>
+            <div className="text-sm text-green-700">
+              <p><strong>Distance Range:</strong> {selectedFeeSlab.minDistance}-{selectedFeeSlab.maxDistance} km</p>
+              <p><strong>Annual Fee:</strong> ₹{selectedFeeSlab.annualFee.toLocaleString()}</p>
+              {/* <p><strong>Monthly Fee:</strong> ₹{getMonthlyFeeFromAnnual(selectedFeeSlab.annualFee).toLocaleString()}</p> */}
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+
           <div>
             <label htmlFor="assignedRouteId" className="block text-sm font-medium text-claude-700 mb-1">
               Assigned Route
             </label>
-            <select
-              id="assignedRouteId"
-              name="assignedRouteId"
-              className="input-field"
+            <RadixSelect.Root
               value={formData.assignedRouteId}
-              onChange={handleChange}
+              onValueChange={value =>
+                setFormData(prev => ({
+                  ...prev,
+                  assignedRouteId: value,
+                  assignedBusId: '' // Clear bus assignment when route changes
+                }))
+              }
             >
-              <option value="">No route assigned</option>
-              {routes.map((route) => (
-                <option key={route.id} value={route.id}>
-                  {route.name} - {route.startPoint} to {route.endPoint} (₹{route.monthlyFee})
-                </option>
-              ))}
-            </select>
+              <RadixSelect.Trigger
+                className="input-field flex items-center justify-between w-full overflow-hidden whitespace-nowrap text-ellipsis"
+                id="assignedRouteId"
+                aria-label="Assigned Route"
+              >
+                <RadixSelect.Value
+                  placeholder="No route assigned"
+                  className="w-0 min-w-0 flex-1 overflow-hidden whitespace-nowrap text-ellipsis"
+                />
+                <RadixSelect.Icon>
+                  <ChevronDownIcon />
+                </RadixSelect.Icon>
+              </RadixSelect.Trigger>
+              <RadixSelect.Portal>
+                <RadixSelect.Content
+                  className="z-50 bg-white rounded shadow-lg max-h-56  overflow-y-auto min-w-[350px] w-[400px]"
+                  position="popper"
+                >
+                  <RadixSelect.Viewport>
+                    {routes.map(route => (
+                      <RadixSelect.Item
+                        key={route.id}
+                        value={route.id}
+                        className="px-4 py-2 cursor-pointer w-full hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                      >
+                        <RadixSelect.ItemText>
+                         {route.startPoint}-{route.endPoint}
+                        </RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator className="ml-auto">
+                          <CheckIcon />
+                        </RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                    ))}
+                  </RadixSelect.Viewport>
+                </RadixSelect.Content>
+              </RadixSelect.Portal>
+            </RadixSelect.Root>
           </div>
 
           <div>
             <label htmlFor="assignedBusId" className="block text-sm font-medium text-claude-700 mb-1">
               Assigned Bus
             </label>
-            <select
-              id="assignedBusId"
-              name="assignedBusId"
-              className="input-field"
+            <RadixSelect.Root
               value={formData.assignedBusId}
-              onChange={handleChange}
+              onValueChange={value =>
+                setFormData(prev => ({
+                  ...prev,
+                  assignedBusId: value
+                }))
+              }
               disabled={!formData.assignedRouteId}
             >
-              <option value="">No bus assigned</option>
-              {availableBuses.map((bus) => (
-                <option key={bus.id} value={bus.id}>
-                  {bus.busId} - {bus.driverName} (Capacity: {bus.capacity})
-                </option>
-              ))}
-            </select>
+              <RadixSelect.Trigger
+                className="input-field flex items-center justify-between"
+                id="assignedBusId"
+                aria-label="Assigned Bus"
+              >
+                <RadixSelect.Value placeholder="No bus assigned" />
+                <RadixSelect.Icon>
+                  <ChevronDownIcon />
+                </RadixSelect.Icon>
+              </RadixSelect.Trigger>
+              <RadixSelect.Portal>
+                <RadixSelect.Content
+                  className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                  position="popper"
+                  style={{ width: 'var(--radix-select-trigger-width)' }}
+                >
+                  <RadixSelect.Viewport>
+                    {availableBuses.map(bus => (
+                      <RadixSelect.Item
+                        key={bus.id}
+                        value={bus.id}
+                        className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                      >
+                        <RadixSelect.ItemText>
+                          {bus.busId} - {bus.driverName}
+                        </RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator className="ml-auto">
+                          <CheckIcon />
+                        </RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                    ))}
+                  </RadixSelect.Viewport>
+                </RadixSelect.Content>
+              </RadixSelect.Portal>
+            </RadixSelect.Root>
             {!formData.assignedRouteId && (
               <p className="text-xs text-gray-500 mt-1">
                 Please select a route first to see available buses
@@ -337,27 +724,71 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
             <label htmlFor="status" className="block text-sm font-medium text-claude-700 mb-1">
               Status
             </label>
-            <select
-              id="status"
-              name="status"
-              className="input-field"
+            <RadixSelect.Root
               value={formData.status}
-              onChange={handleChange}
+              onValueChange={value =>
+                setFormData(prev => ({
+                  ...prev,
+                  status: value as 'active' | 'inactive'
+                }))
+              }
             >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
+              <RadixSelect.Trigger
+                className="input-field flex items-center justify-between"
+                id="status"
+                aria-label="Status"
+              >
+                <RadixSelect.Value placeholder="Select status" />
+                <RadixSelect.Icon>
+                  <ChevronDownIcon />
+                </RadixSelect.Icon>
+              </RadixSelect.Trigger>
+              <RadixSelect.Portal>
+                <RadixSelect.Content
+                  className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                  position="popper"
+                  style={{ width: 'var(--radix-select-trigger-width)' }}
+                >
+                  <RadixSelect.Viewport>
+                    <RadixSelect.Item
+                      value="active"
+                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                    >
+                      <RadixSelect.ItemText>Active</RadixSelect.ItemText>
+                      <RadixSelect.ItemIndicator className="ml-auto">
+                        <CheckIcon />
+                      </RadixSelect.ItemIndicator>
+                    </RadixSelect.Item>
+                    <RadixSelect.Item
+                      value="inactive"
+                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                    >
+                      <RadixSelect.ItemText>Inactive</RadixSelect.ItemText>
+                      <RadixSelect.ItemIndicator className="ml-auto">
+                        <CheckIcon />
+                      </RadixSelect.ItemIndicator>
+                    </RadixSelect.Item>
+                  </RadixSelect.Viewport>
+                </RadixSelect.Content>
+              </RadixSelect.Portal>
+            </RadixSelect.Root>
           </div>
         </div>
+
 
         {formData.assignedRouteId && (
           <div className="mt-4 p-4 bg-blue-50 rounded-lg">
             <p className="text-sm text-blue-700">
-              <strong>Route Fee:</strong> ₹{getRouteFee(formData.assignedRouteId)} per month
+              <strong>Pick Up Point:</strong>  {formData.pickupLocation}
+              {formData.distanceFromEndpoint > 0 && (
+                <span className="ml-2 text-blue-600">
+                  ({formData.distanceFromEndpoint}km from endpoint)
+                </span>
+              )}
             </p>
             {formData.assignedBusId && (
               <p className="text-sm text-blue-700 mt-1">
-                <strong>Bus:</strong> {buses.find(b => b.id === formData.assignedBusId)?.busId} - 
+                <strong>Bus:</strong> {buses.find(b => b.id === formData.assignedBusId)?.busId} -
                 Driver: {buses.find(b => b.id === formData.assignedBusId)?.driverName}
               </p>
             )}

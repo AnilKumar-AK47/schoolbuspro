@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Plus, Edit, Trash2, Search, Upload, CreditCard, Receipt, Calendar } from 'lucide-react';
+import { Plus, Edit, Trash2, Search, Upload, CreditCard, Receipt, Calendar, Archive, FileText } from 'lucide-react';
 import { useDatabase } from '../hooks/useDatabase';
 import { Student } from '../types';
 import CustomButton from '../components/UI/CustomButton';
@@ -11,11 +11,16 @@ import InstallmentPaymentForm from '../components/Forms/InstallmentPaymentForm';
 import StudentTransactions from '../components/StudentTransactions';
 import CSVUpload from '../components/Forms/CSVUpload';
 import { useToast } from '../hooks/use-toast';
+import { calculateDistanceBasedFee } from '../lib/utils';
+import jsPDF from 'jspdf';
+import * as RadixSelect from '@radix-ui/react-select';
+import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 
 const Students: React.FC = () => {
-  const { students, routes, buses, deleteStudent, studentsLoading } = useDatabase();
+  const { students, routes, buses, branches, deleteStudent, updateStudent, studentsLoading } = useDatabase();
   const { toast } = useToast();
-  
+  const { feeSlabs } = useDatabase(); // Add this
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isInstallmentModalOpen, setIsInstallmentModalOpen] = useState(false);
@@ -77,23 +82,101 @@ const Students: React.FC = () => {
     setSelectedStudentForTransactions(student);
     setIsTransactionsModalOpen(true);
   };
+ // Helper function to get fee slab distance range
+ const getFeeSlabRange = (feeSlabId: string | null | undefined) => {
+  if (!feeSlabId) return 'Not specified';
+  const feeSlab = feeSlabs.find(fs => fs.id === feeSlabId);
+  if (!feeSlab) return 'Unknown range';
+  return `${feeSlab.minDistance}-${feeSlab.maxDistance} km`;
+};
+
+// Helper function to get annual fee from fee slab
+const getAnnualFeeFromFeeSlab = (student: Student) => {
+  if (student.feeSlabId) {
+    const feeSlab = feeSlabs.find(fs => fs.id === student.feeSlabId);
+    if (feeSlab) {
+      return feeSlab.annualFee;
+    }
+  }
+  
+  // Fallback to distance-based calculation if no fee slab
+  if (student.distanceFromEndpoint && student.distanceFromEndpoint > 0) {
+    return calculateDistanceBasedFee(student.distanceFromEndpoint);
+  }
+  
+  return student.annualFee;
+};
 
   const handleDeleteStudent = async (studentId: string) => {
-    if (window.confirm('Are you sure you want to delete this student?')) {
+    const student = students.find(s => s.id === studentId);
+    const studentName = student?.fullName || 'this student';
+    
+    const action = window.confirm(
+      `Are you sure you want to delete "${studentName}"?\n\n` +
+      `⚠️ Warning: This will permanently remove the student record.\n` +
+      `If the student has payment history, deletion will be blocked.\n\n` +
+      `Consider using "Archive" (mark as inactive) instead if you want to keep records.`
+    );
+    
+    if (action) {
       try {
+        console.log('Attempting to delete student with ID:', studentId);
         await deleteStudent(studentId);
+        console.log('Student deleted successfully');
         toast({
           title: "Success",
-          description: "Student deleted successfully",
+          description: `Student "${studentName}" deleted successfully`,
         });
       } catch (error) {
         console.error('Error deleting student:', error);
+        console.error('Error details:', error);
+        
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        
+        // Check if it's a payment-related error and offer archive option
+        if (errorMessage.includes('payment record')) {
+          const archiveAction = window.confirm(
+            `Cannot delete "${studentName}" due to payment history.\n\n` +
+            `Would you like to archive this student instead?\n` +
+            `(This will mark them as inactive while preserving all records)`
+          );
+          
+          if (archiveAction) {
+            handleArchiveStudent(studentId);
+            return;
+          }
+        }
+        
         toast({
           title: "Error",
-          description: "Failed to delete student",
+          description: errorMessage,
           variant: "destructive",
         });
       }
+    }
+  };
+
+  const handleArchiveStudent = async (studentId: string) => {
+    const student = students.find(s => s.id === studentId);
+    if (!student) return;
+    
+    try {
+      await updateStudent({
+        id: studentId,
+        data: { status: 'inactive' }
+      });
+      
+      toast({
+        title: "Success",
+        description: `Student "${student.fullName}" archived successfully`,
+      });
+    } catch (error) {
+      console.error('Error archiving student:', error);
+      toast({
+        title: "Error",
+        description: "Failed to archive student",
+        variant: "destructive",
+      });
     }
   };
 
@@ -117,7 +200,7 @@ const Students: React.FC = () => {
     setSelectedStudentForTransactions(null);
   };
 
-  const handleBulkUpload = async (csvData: any[]) => {
+  const handleBulkUpload = async (csvData: unknown[]) => {
     try {
       console.log('Bulk upload data:', csvData);
       toast({
@@ -145,9 +228,12 @@ const Students: React.FC = () => {
   const csvTemplateHeaders = [
     'fullName',
     'studentId',
+    'class',
     'email',
     'phone',
     'address',
+    'pickupLocation',
+    'distanceFromEndpoint',
     'emergencyContactName',
     'emergencyContactPhone',
     'emergencyContactRelationship',
@@ -156,42 +242,360 @@ const Students: React.FC = () => {
     'status'
   ];
 
+  const handleDownloadReceipt = (student: Student) => {
+    if (!student || student.totalPaid <= 0) return;
+    
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    
+    // Helper function to convert number to words
+    const numberToWords = (num: number): string => {
+      const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+      const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+      const teens = ['Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+      
+      if (num === 0) return 'Zero';
+      
+      const convertHundreds = (n: number): string => {
+        let str = '';
+        if (n > 99) {
+          str += ones[Math.floor(n / 100)] + ' Hundred ';
+          n %= 100;
+        }
+        if (n > 19) {
+          str += tens[Math.floor(n / 10)] + ' ';
+          n %= 10;
+        } else if (n > 9) {
+          return str + teens[n - 10];
+        }
+        return str + ones[n];
+      };
+      
+      if (num < 1000) return convertHundreds(num).trim();
+      if (num < 100000) {
+        const thousands = Math.floor(num / 1000);
+        const remainder = num % 1000;
+        return convertHundreds(thousands).trim() + ' Thousand' + (remainder > 0 ? ' ' + convertHundreds(remainder).trim() : '');
+      }
+      if (num < 10000000) {
+        const lakhs = Math.floor(num / 100000);
+        const remainder = num % 100000;
+        return convertHundreds(lakhs).trim() + ' Lakh' + (remainder > 0 ? ' ' + numberToWords(remainder) : '');
+      }
+      return num.toString();
+    };
+
+    // Get branch info - check for branch_id property in snake_case or camelCase
+    let branchId: string | undefined;
+    
+    // Type to handle both snake_case and camelCase
+    type StudentWithBranch = Student & { branchId?: string; branch_id?: string };
+    const studentWithBranch = student as StudentWithBranch;
+    
+    // First check for camelCase branchId
+    if (studentWithBranch.branchId) {
+        branchId = studentWithBranch.branchId;
+    }
+    // Then check for snake_case branch_id
+    else if (studentWithBranch.branch_id) {
+        branchId = studentWithBranch.branch_id;
+    }
+    
+    const branch = branchId ? branches.find(b => b.id === branchId) : undefined;
+    
+    // Receipt data
+    const branchName = branch ? branch.name : '';
+    const today = new Date();
+    const receiptNo = `REC/${today.getFullYear()}/${student.studentId}/${Date.now().toString().slice(-6)}`;
+    
+    // Calculate fees
+    const annualFee = student.distanceFromEndpoint && student.distanceFromEndpoint > 0
+      ? calculateDistanceBasedFee(student.distanceFromEndpoint)
+      : student.annualFee;
+    const amountPaid = student.totalPaid;
+    const pendingAmount = Math.max(annualFee - amountPaid, 0);
+    const amountInWords = numberToWords(Math.floor(amountPaid)) + ' Rupees Only';
+    
+    // Get route and bus info
+    const route = student.assignedRouteId ? routes.find(r => r.id === student.assignedRouteId) : null;
+    const bus = student.assignedBusId ? buses.find(b => b.id === student.assignedBusId) : null;
+    
+    // Prepare student details rows - only include non-empty fields
+    const studentDetailsRows: Array<{left: string, leftValue: string, right: string, rightValue: string}> = [];
+    
+    // Always include basic info
+    studentDetailsRows.push({
+      left: 'Student ID:', leftValue: student.studentId,
+      right: 'Class:', rightValue: student.class === 'junior inter' ? 'Jr. Inter' : 'Sr. Inter'
+    });
+    
+    studentDetailsRows.push({
+      left: 'Name:', leftValue: student.fullName,
+      right: 'Phone:', rightValue: student.phone
+    });
+    
+    // Only add route/bus row if at least one has value
+    if (route || bus) {
+      studentDetailsRows.push({
+        left: 'Route:', leftValue: route ? route.name : '',
+        right: 'Bus No:', rightValue: bus ? bus.busId : ''
+      });
+    }
+    
+    // Only add pickup/distance row if at least one has meaningful value
+    const hasPickup = student.pickupLocation && student.pickupLocation.trim() !== '';
+    const hasDistance = student.distanceFromEndpoint && student.distanceFromEndpoint > 0;
+    if (hasPickup || hasDistance) {
+      studentDetailsRows.push({
+        left: 'Pickup:', leftValue: hasPickup ? (student.pickupLocation!.length > 30 ? student.pickupLocation!.substring(0, 30) + '...' : student.pickupLocation!) : '',
+        right: 'Distance:', rightValue: hasDistance ? `${student.distanceFromEndpoint} km` : ''
+      });
+    }
+    
+    // Only add branch/address row if at least one has meaningful value
+    const hasAddress = student.address && student.address.trim() !== '';
+    if (branchName || hasAddress) {
+      studentDetailsRows.push({
+        left: 'Branch:', leftValue: branchName,
+        right: 'Address:', rightValue: hasAddress ? (student.address.length > 35 ? student.address.substring(0, 35) + '...' : student.address) : ''
+      });
+    }
+    
+    let y = 10;
+    const startX = 15;
+    const colWidth = 90;
+    const rowHeight = 8;
+    
+    // Calculate dynamic table height based on number of rows
+    const tableHeight = studentDetailsRows.length * rowHeight;
+    
+    // Calculate total receipt height dynamically
+    const baseHeight = 60; // Header + receipt details + fee section + footer
+    const totalReceiptHeight = baseHeight + tableHeight + 80; // Add some buffer
+    
+    // Header with dynamic border
+    doc.setDrawColor(0, 0, 0);
+    doc.setLineWidth(0.5);
+    doc.rect(10, 10, 190, totalReceiptHeight);
+    
+    // Receipt title as main header
+    doc.setFillColor(50, 50, 50);
+    doc.rect(10, y, 190, 12, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.text('TRANSPORT FEE RECEIPT', 105, y + 8, { align: 'center' });
+    doc.setTextColor(0, 0, 0);
+    
+    y += 17;
+    
+    // Receipt details
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Receipt No: ${receiptNo}`, 15, y);
+    doc.text(`Date: ${today.toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' })}`, 150, y);
+    
+    y += 10;
+    
+    // Student details table
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.text('STUDENT DETAILS', 15, y);
+    y += 5;
+    
+    // Draw dynamic table for student details
+    doc.setLineWidth(0.2);
+    doc.rect(startX, y, colWidth * 2, tableHeight);
+    
+    // Vertical line in middle
+    doc.line(startX + colWidth, y, startX + colWidth, y + tableHeight);
+    
+    // Horizontal lines for rows
+    for (let i = 1; i <= studentDetailsRows.length; i++) {
+      doc.line(startX, y + (i * rowHeight), startX + (colWidth * 2), y + (i * rowHeight));
+    }
+    
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(10);
+    
+    // Render dynamic rows
+    studentDetailsRows.forEach((row, index) => {
+      const rowY = y + ((index + 1) * rowHeight) - 2;
+      
+      // Left column
+      if (row.left && row.leftValue) {
+        doc.text(row.left, startX + 2, rowY);
+        doc.setFont('helvetica', 'bold');
+        doc.text(row.leftValue, startX + 30, rowY);
+        doc.setFont('helvetica', 'normal');
+      }
+      
+      // Right column
+      if (row.right && row.rightValue) {
+        doc.text(row.right, startX + colWidth + 2, rowY);
+        doc.setFont('helvetica', 'bold');
+        doc.text(row.rightValue, startX + colWidth + 20, rowY);
+        doc.setFont('helvetica', 'normal');
+      }
+    });
+    
+    y += tableHeight + 10;
+    
+    // Fee details table
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.text('FEE DETAILS', 15, y);
+    y += 5;
+    
+    // Fee table
+    const feeTableCols = ['Description', 'Amount (Rs)'];
+    const feeTableRows = [
+      ['Annual Transport Fee', annualFee.toLocaleString('en-IN')],
+      ['Amount Paid', amountPaid.toLocaleString('en-IN')],
+      ['Pending Amount', pendingAmount.toLocaleString('en-IN')]
+    ];
+    
+    // Draw fee table header
+    doc.setFillColor(240, 240, 240);
+    doc.rect(startX, y, 180, 8, 'F');
+    doc.rect(startX, y, 180, 8);
+    doc.line(startX + 120, y, startX + 120, y + 8);
+    
+    doc.setFont('helvetica', 'bold');
+    doc.text(feeTableCols[0], startX + 40, y + 6);
+    doc.text(feeTableCols[1], startX + 140, y + 6, { align: 'center' });
+    
+    y += 8;
+    
+    // Draw fee table rows
+    doc.setFont('helvetica', 'normal');
+    feeTableRows.forEach((row, index) => {
+      doc.rect(startX, y, 180, 8);
+      doc.line(startX + 120, y, startX + 120, y + 8);
+      
+      doc.text(row[0], startX + 2, y + 6);
+      doc.setFont('helvetica', 'bold');
+      doc.text(row[1], startX + 178, y + 6, { align: 'right' });
+      doc.setFont('helvetica', 'normal');
+      
+      if (index === 1) {
+        // Highlight paid amount row
+        doc.setFillColor(220, 255, 220);
+        doc.rect(startX, y, 180, 8, 'F');
+        doc.rect(startX, y, 180, 8);
+        doc.line(startX + 120, y, startX + 120, y + 8);
+        doc.text(row[0], startX + 2, y + 6);
+        doc.setFont('helvetica', 'bold');
+        doc.text(row[1], startX + 178, y + 6, { align: 'right' });
+        doc.setFont('helvetica', 'normal');
+      }
+      
+      y += 8;
+    });
+    
+    y += 8;
+    
+    // Amount in words (only if significant amount)
+    if (amountPaid > 0) {
+      doc.setFont('helvetica', 'bold');
+      doc.text('Amount in words:', startX, y);
+      doc.setFont('helvetica', 'italic');
+      doc.text(amountInWords, startX + 35, y);
+      y += 8;
+    }
+    
+    // Payment details
+    doc.setFont('helvetica', 'normal');
+    doc.text('Payment Mode: Cash/Online Transfer', startX, y);
+    doc.text(`Transaction Date: ${today.toLocaleDateString('en-IN')}`, startX + 100, y);
+    
+    y += 15;
+    
+    // Signature section
+    doc.line(25, y, 85, y);
+    doc.line(125, y, 185, y);
+    doc.text('Received By', 55, y + 5, { align: 'center' });
+    doc.text('Authorized Signatory', 155, y + 5, { align: 'center' });
+    
+    // Footer
+    y += 12;
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'italic');
+    doc.text('This is a computer generated receipt', 105, y, { align: 'center' });
+    
+    // Save the PDF
+    doc.save(`Transport_Receipt_${student.studentId}_${today.getTime()}.pdf`);
+  };
+
   const columns = [
     {
       key: 'studentId',
       header: 'Student ID',
       sortable: true,
+      className: 'w-[80px]',
       render: (value: string) => (
-        <span className="font-mono text-sm">{value}</span>
+        <span className="font-mono text-sm whitespace-nowrap">{value}</span>
       )
     },
     {
       key: 'fullName',
       header: 'Full Name',
       sortable: true,
+      className: 'w-[150px]',
       render: (value: string) => (
-        <span className="font-medium">{value}</span>
+        <span className="font-medium whitespace-nowrap">{value}</span>
+      )
+    },
+    {
+      key: 'branchId',
+      header: 'Branch',
+      sortable: true,
+      className: 'w-[120px]',
+      render: (value: string | null | undefined) => {
+        const branch = value ? branches.find(b => b.id === value) : null;
+        return (
+          <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+            branch ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-600'
+          }`}>
+            {branch ? branch.name : 'Not Assigned'}
+          </span>
+        );
+      }
+    },
+    {
+      key: 'class',
+      header: 'Class',
+      sortable: true,
+      className: 'w-[90px]',
+      render: (value: string) => (
+        <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+          value === 'junior inter' ? 'bg-purple-100 text-purple-800' : 'bg-indigo-100 text-indigo-800'
+        }`}>
+          {value === 'junior inter' ? 'Jr. Inter' : 'Sr. Inter'}
+        </span>
       )
     },
     {
       key: 'email',
       header: 'Email',
+      className: 'w-[200px]',
       render: (value: string) => (
-        <span className="text-gray-600">{value}</span>
+        <span className="text-gray-600 whitespace-nowrap">{value}</span>
       )
     },
     {
       key: 'phone',
       header: 'Phone',
+      className: 'w-[120px]',
       render: (value: string) => (
-        <span className="text-gray-600">{value}</span>
+        <span className="text-gray-600 whitespace-nowrap">{value}</span>
       )
     },
     {
       key: 'assignedRouteId',
       header: 'Route',
+      className: 'w-[120px]',
       render: (value: string | null) => (
-        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+        <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
           value ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600'
         }`}>
           {getRouteName(value)}
@@ -199,10 +603,39 @@ const Students: React.FC = () => {
       )
     },
     {
+      key: 'pickupLocation',
+      header: 'Pickup Location',
+      className: 'w-[150px]',
+      render: (value: string | undefined) => (
+        <span className="text-gray-600 text-sm whitespace-nowrap">
+          {value || 'Not specified'}
+        </span>
+      )
+    },
+    
+    {
+      key: 'feeSlabId',
+      header: 'Fee Slab',
+      sortable: true,
+      className: 'w-[120px]',
+      render: (value: string | null, student: Student) => {
+        const feeSlab = value ? feeSlabs.find(fs => fs.id === value) : null;
+        return (
+          <span className="text-gray-700 font-medium whitespace-nowrap">
+            {feeSlab 
+              ? `${feeSlab.minDistance}-${feeSlab.maxDistance} km` 
+              : 'Not assigned'
+            }
+          </span>
+        );
+      }
+    },
+    {
       key: 'assignedBusId',
       header: 'Bus',
+      className: 'w-[150px]',
       render: (value: string | null) => (
-        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+        <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
           value ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
         }`}>
           {getBusInfo(value)}
@@ -210,27 +643,64 @@ const Students: React.FC = () => {
       )
     },
     {
-      key: 'routeFee',
-      header: 'Route Fee',
+      key: 'createdAt',
+      header: 'Joining Date',
       sortable: true,
-      render: (value: number) => (
-        <span className="font-medium text-green-600">₹{value}</span>
+      className: 'w-[120px]',
+      render: (value: string) => (
+        <span className="text-gray-700 text-sm whitespace-nowrap">{new Date(value).toLocaleDateString()}</span>
       )
     },
+    
+    {
+      key: 'annualFee',
+      header: 'Annual Fee',
+      sortable: true,
+      className: 'w-[100px]',
+      render: (value: number) => (
+        <span className="font-medium text-green-600">₹{value.toLocaleString()}</span>
+      )
+    },
+    { 
+      key: 'totalPaid', 
+      header: 'Total Paid',
+      render: (value: number) => (
+        <span className="font-semibold text-blue-600">₹{value.toLocaleString()}</span>
+      )
+    },
+    
+   
     {
       key: 'pendingBalance',
-      header: 'Pending',
+      header: 'Pending (Annual)',
       sortable: true,
-      render: (value: number) => (
-        <span className={`font-medium ${value > 0 ? 'text-red-600' : 'text-green-600'}`}>
-          ₹{value}
-        </span>
-      )
+      className: 'w-[120px]',
+      render: (_: number, student: Student) => {
+        let annualFee = student.annualFee;
+        
+        // Priority: feeSlabId > distanceFromEndpoint > default value
+        if (student.feeSlabId) {
+          const feeSlab = feeSlabs.find(fs => fs.id === student.feeSlabId);
+          if (feeSlab) {
+            annualFee = feeSlab.annualFee;
+          }
+        } else if (student.distanceFromEndpoint && student.distanceFromEndpoint > 0) {
+          annualFee = calculateDistanceBasedFee(student.distanceFromEndpoint);
+        }
+        
+        const pending = Math.max(student.annualFee - student.totalPaid, 0);
+        return (
+          <span className={`font-medium ${pending > 0 ? 'text-red-600' : 'text-green-600'}`}>
+            ₹{Math.round(pending).toLocaleString()}
+          </span>
+        );
+      }
     },
     {
       key: 'status',
       header: 'Status',
       sortable: true,
+      className: 'w-[100px]',
       render: (value: string) => (
         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
           value === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
@@ -242,7 +712,8 @@ const Students: React.FC = () => {
     {
       key: 'actions',
       header: 'Actions',
-      render: (_: any, student: Student) => (
+      className: 'w-[180px]',
+      render: (_: unknown, student: Student) => (
         <div className="flex space-x-2">
           <CustomButton
             variant="ghost"
@@ -252,16 +723,6 @@ const Students: React.FC = () => {
             title="View Transactions"
           >
             <Receipt className="h-4 w-4" />
-          </CustomButton>
-          <CustomButton
-            variant="ghost"
-            size="sm"
-            onClick={() => handleInstallmentPayment(student)}
-            className="text-purple-600 hover:text-purple-700 hover:bg-purple-50"
-            title="Pay Installment"
-            disabled={student.pendingBalance <= 0}
-          >
-            <Calendar className="h-4 w-4" />
           </CustomButton>
           <CustomButton
             variant="ghost"
@@ -279,13 +740,25 @@ const Students: React.FC = () => {
           >
             <Edit className="h-4 w-4" />
           </CustomButton>
+
           <CustomButton
             variant="ghost"
             size="sm"
             onClick={() => handleDeleteStudent(student.id)}
             className="text-red-600 hover:text-red-700 hover:bg-red-50"
+            title="Delete Student"
           >
             <Trash2 className="h-4 w-4" />
+          </CustomButton>
+          <CustomButton
+            variant="ghost"
+            size="sm"
+            onClick={() => handleDownloadReceipt(student)}
+            className="text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50"
+            title="Download Receipt"
+            disabled={student.totalPaid <= 0}
+          >
+            <FileText className="h-4 w-4" />
           </CustomButton>
         </div>
       )
@@ -329,44 +802,176 @@ const Students: React.FC = () => {
             />
           </div>
           
-          <select
-            className="input-field"
+          <RadixSelect.Root
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onValueChange={value => setStatusFilter(value)}
           >
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-            <option value="pending_payment">Pending Payment</option>
-          </select>
+            <RadixSelect.Trigger
+              className="input-field flex items-center justify-between"
+              aria-label="Status Filter"
+            >
+              <RadixSelect.Value placeholder="All Status" />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="all"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>All Status</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="active"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Active</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="inactive"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Inactive</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="pending_payment"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Pending Payment</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
 
-          <select
-            className="input-field"
+          <RadixSelect.Root
             value={routeFilter}
-            onChange={(e) => setRouteFilter(e.target.value)}
+            onValueChange={value => setRouteFilter(value)}
           >
-            <option value="all">All Routes</option>
-            <option value="unassigned">Unassigned</option>
-            {routes.map((route) => (
-              <option key={route.id} value={route.id}>
-                {route.name}
-              </option>
-            ))}
-          </select>
+            <RadixSelect.Trigger
+              className="input-field flex items-center justify-between"
+              aria-label="Route Filter"
+            >
+              <RadixSelect.Value placeholder="All Routes" />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="all"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>All Routes</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="unassigned"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Unassigned</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  {routes.map(route => (
+                    <RadixSelect.Item
+                      key={route.id}
+                      value={route.id}
+                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                    >
+                      <RadixSelect.ItemText>{route.name}</RadixSelect.ItemText>
+                      <RadixSelect.ItemIndicator className="ml-auto">
+                        <CheckIcon />
+                      </RadixSelect.ItemIndicator>
+                    </RadixSelect.Item>
+                  ))}
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
 
-          <select
-            className="input-field"
+          <RadixSelect.Root
             value={busFilter}
-            onChange={(e) => setBusFilter(e.target.value)}
+            onValueChange={value => setBusFilter(value)}
           >
-            <option value="all">All Buses</option>
-            <option value="unassigned">Unassigned</option>
-            {buses.map((bus) => (
-              <option key={bus.id} value={bus.id}>
-                {bus.busId} - {bus.driverName}
-              </option>
-            ))}
-          </select>
+            <RadixSelect.Trigger
+              className="input-field flex items-center justify-between"
+              aria-label="Bus Filter"
+            >
+              <RadixSelect.Value placeholder="All Buses" />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="all"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>All Buses</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="unassigned"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Unassigned</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  {buses.map(bus => (
+                    <RadixSelect.Item
+                      key={bus.id}
+                      value={bus.id}
+                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                    >
+                      <RadixSelect.ItemText>{bus.busId} - {bus.driverName}</RadixSelect.ItemText>
+                      <RadixSelect.ItemIndicator className="ml-auto">
+                        <CheckIcon />
+                      </RadixSelect.ItemIndicator>
+                    </RadixSelect.Item>
+                  ))}
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
 
           <div className="flex items-center text-sm text-gray-600">
             <span className="font-medium mr-2">Total Students:</span>
@@ -393,7 +998,7 @@ const Students: React.FC = () => {
         <StudentForm
           student={editingStudent}
           onClose={handleCloseModal}
-        />
+            />
       </Modal>
 
       <Modal
@@ -404,8 +1009,7 @@ const Students: React.FC = () => {
       >
         <PaymentForm
           preSelectedStudent={selectedStudentForPayment}
-          onClose={handleClosePaymentModal}
-        />
+          onClose={handleClosePaymentModal}    />
       </Modal>
 
       <Modal
@@ -431,8 +1035,7 @@ const Students: React.FC = () => {
         {selectedStudentForTransactions && (
           <StudentTransactions
             student={selectedStudentForTransactions}
-            onClose={handleCloseTransactionsModal}
-          />
+            onClose={handleCloseTransactionsModal}         />
         )}
       </Modal>
 

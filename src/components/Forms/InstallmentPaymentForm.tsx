@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Student } from '../../types';
 import { calculateInstallments, InstallmentOption } from '../../services/paymentService';
@@ -6,6 +5,10 @@ import { useDatabase } from '../../hooks/useDatabase';
 import CustomButton from '../UI/CustomButton';
 import { useToast } from '../../hooks/use-toast';
 import { Calendar, CreditCard, AlertCircle } from 'lucide-react';
+import * as RadixSelect from '@radix-ui/react-select';
+import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
+
+type PaymentMethodType = 'online' | 'cash' | 'bank_transfer' | 'check';
 
 interface InstallmentPaymentFormProps {
   student: Student;
@@ -17,7 +20,7 @@ const InstallmentPaymentForm: React.FC<InstallmentPaymentFormProps> = ({ student
   const { toast } = useToast();
   
   const [selectedInstallment, setSelectedInstallment] = useState<InstallmentOption | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<'online' | 'cash' | 'bank_transfer' | 'check'>('online');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('online');
   const [loading, setLoading] = useState(false);
 
   const installments = calculateInstallments(student);
@@ -37,7 +40,7 @@ const InstallmentPaymentForm: React.FC<InstallmentPaymentFormProps> = ({ student
         paymentDate: new Date().toISOString(),
         paymentMethod,
         routeId: student.assignedRouteId || '',
-        routeFee: student.routeFee,
+        annualFee: student.annualFee,
         status: 'completed' as const,
         description: `Monthly installment payment for ${selectedInstallment.month}`,
       };
@@ -92,8 +95,8 @@ const InstallmentPaymentForm: React.FC<InstallmentPaymentFormProps> = ({ student
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
           <div>
-            <p className="font-medium text-claude-700">Monthly Route Fee:</p>
-            <p className="text-claude-600">₹{student.routeFee}</p>
+            <p className="font-medium text-claude-700">Annual Fee:</p>
+            <p className="text-claude-600">₹{student.annualFee}</p>
           </div>
           <div>
             <p className="font-medium text-claude-700">Total Pending:</p>
@@ -159,23 +162,73 @@ const InstallmentPaymentForm: React.FC<InstallmentPaymentFormProps> = ({ student
           {selectedInstallment && (
             <div className="border-t border-claude-200 pt-6">
               <h4 className="text-md font-medium text-claude-900 mb-3">Payment Method</h4>
-              <select
-                className="input-field"
+              <RadixSelect.Root
                 value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value as any)}
+                onValueChange={value => setPaymentMethod(value as PaymentMethodType)}
               >
-                <option value="online">Online Payment</option>
-                <option value="cash">Cash</option>
-                <option value="bank_transfer">Bank Transfer</option>
-                <option value="check">Check</option>
-              </select>
+                <RadixSelect.Trigger
+                  className="input-field flex items-center justify-between"
+                  aria-label="Payment Method"
+                >
+                  <RadixSelect.Value placeholder="Select payment method" />
+                  <RadixSelect.Icon>
+                    <ChevronDownIcon />
+                  </RadixSelect.Icon>
+                </RadixSelect.Trigger>
+                <RadixSelect.Portal>
+                  <RadixSelect.Content
+                    className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                    position="popper"
+                    style={{ width: 'var(--radix-select-trigger-width)' }}
+                  >
+                    <RadixSelect.Viewport>
+                      <RadixSelect.Item
+                        value="online"
+                        className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                      >
+                        <RadixSelect.ItemText>Online Payment</RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator className="ml-auto">
+                          <CheckIcon />
+                        </RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                      <RadixSelect.Item
+                        value="cash"
+                        className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                      >
+                        <RadixSelect.ItemText>Cash</RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator className="ml-auto">
+                          <CheckIcon />
+                        </RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                      <RadixSelect.Item
+                        value="bank_transfer"
+                        className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                      >
+                        <RadixSelect.ItemText>Bank Transfer</RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator className="ml-auto">
+                          <CheckIcon />
+                        </RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                      <RadixSelect.Item
+                        value="check"
+                        className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                      >
+                        <RadixSelect.ItemText>Check</RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator className="ml-auto">
+                          <CheckIcon />
+                        </RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                    </RadixSelect.Viewport>
+                  </RadixSelect.Content>
+                </RadixSelect.Portal>
+              </RadixSelect.Root>
 
               <div className="bg-primary-50 border border-primary-200 rounded-lg p-4 mt-4">
                 <h5 className="text-sm font-medium text-primary-800 mb-2">Payment Summary</h5>
                 <div className="text-sm text-primary-700">
                   <p>Installment: <strong>{selectedInstallment.month}</strong></p>
                   <p>Amount: <strong>₹{selectedInstallment.amount}</strong></p>
-                  <p>New Balance: <strong>₹{Math.max(0, student.pendingBalance - selectedInstallment.amount)}</strong></p>
+                  {/* <p>New Balance: <strong>₹{Math.max(0, student.pendingBalance - selectedInstallment.amount)}</strong></p> */}
                 </div>
               </div>
             </div>

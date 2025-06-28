@@ -1,4 +1,3 @@
-
 import { Payment, Student } from '../types';
 
 export const calculateInstallments = (student: Student): InstallmentOption[] => {
@@ -9,15 +8,15 @@ export const calculateInstallments = (student: Student): InstallmentOption[] => 
   const installments: InstallmentOption[] = [];
   
   // Calculate monthly installments based on route fee
-  if (student.routeFee > 0) {
+  if (student.annualFee > 0) {
     // Current month installment
     const currentMonthInstallment = {
       id: `${student.id}-${currentYear}-${currentMonth}`,
       month: `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}`,
-      amount: student.routeFee,
+      amount: student.annualFee,
       type: 'monthly' as const,
       dueDate: new Date(currentYear, currentMonth, 10), // Due on 10th of each month
-      status: student.pendingBalance >= student.routeFee ? 'pending' as const : 'paid' as const
+      status: student.pendingBalance >= student.annualFee ? 'pending' as const : 'paid' as const
     };
     
     installments.push(currentMonthInstallment);
@@ -29,7 +28,7 @@ export const calculateInstallments = (student: Student): InstallmentOption[] => 
     const nextMonthInstallment = {
       id: `${student.id}-${nextYear}-${nextMonth}`,
       month: `${nextYear}-${String(nextMonth + 1).padStart(2, '0')}`,
-      amount: student.routeFee,
+      amount: student.annualFee,
       type: 'monthly' as const,
       dueDate: new Date(nextYear, nextMonth, 10),
       status: 'upcoming' as const

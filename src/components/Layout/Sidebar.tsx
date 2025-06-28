@@ -7,7 +7,8 @@ import {
   MapPin, 
   CreditCard, 
   FileText,
-  Building2
+  Building2,
+  UserCog
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -20,25 +21,25 @@ const Sidebar: React.FC = () => {
       name: 'Dashboard',
       href: '/',
       icon: LayoutDashboard,
-      roles: ['admin', 'parent', 'student']
+      roles: ['admin', 'branch_manager', 'parent_student']
     },
     {
       name: 'Students',
       href: '/students',
       icon: Users,
-      roles: ['admin']
+      roles: ['admin', 'branch_manager']
     },
     {
       name: 'Routes',
       href: '/routes',
       icon: MapPin,
-      roles: ['admin']
+      roles: ['admin', 'branch_manager']
     },
     {
       name: 'Buses',
       href: '/buses',
       icon: Bus,
-      roles: ['admin']
+      roles: ['admin', 'branch_manager']
     },
     {
       name: 'Branches',
@@ -46,17 +47,24 @@ const Sidebar: React.FC = () => {
       icon: Building2,
       roles: ['admin']
     },
+    
     {
       name: 'Payments',
       href: '/payments',
       icon: CreditCard,
-      roles: ['admin', 'parent', 'student']
+      roles: ['admin', 'branch_manager', 'parent_student']
+    },
+    {
+      name: 'Fee Slabs',
+      href: '/admin/fee-slabs',
+      icon: LayoutDashboard,
+      roles: ['admin']
     },
     {
       name: 'Reports',
       href: '/reports',
       icon: FileText,
-      roles: ['admin']
+      roles: ['admin', 'branch_manager']
     },
   ];
 
@@ -96,12 +104,12 @@ const Sidebar: React.FC = () => {
           <div className="flex-shrink-0">
             <div className="w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center">
               <span className="text-sm font-medium text-white">
-                {user?.name.charAt(0).toUpperCase()}
+                {user?.fullName.charAt(0).toUpperCase()}
               </span>
             </div>
           </div>
           <div className="ml-3">
-            <p className="text-sm font-medium text-claude-900">{user?.name}</p>
+            <p className="text-sm font-medium text-claude-900">{user?.fullName}</p>
             <p className="text-xs text-claude-500 capitalize">{user?.role}</p>
           </div>
         </div>

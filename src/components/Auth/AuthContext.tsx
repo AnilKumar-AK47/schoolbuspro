@@ -1,16 +1,15 @@
-
 import React, { createContext, useContext, ReactNode } from 'react';
 import { useAuth, UserProfile } from '@/hooks/useAuth';
-import { User, Session } from '@supabase/supabase-js';
+import { User, Session, AuthResponse, AuthError } from '@supabase/supabase-js';
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   profile: UserProfile | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<any>;
-  signUp: (email: string, password: string, fullName: string) => Promise<any>;
-  signOut: () => Promise<any>;
+  signIn: (email: string, password: string) => Promise<AuthResponse>;
+  signUp: (email: string, password: string, fullName: string, branchId: string) => Promise<AuthResponse>;
+  signOut: () => Promise<{ error: AuthError | null }>;
   isAuthenticated: boolean;
 }
 
@@ -26,6 +25,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuthContext = () => {
   const context = useContext(AuthContext);
   if (!context) {

@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo } from 'react';
 import { Plus, Edit, Trash2, Search, User, Phone, Upload, Building } from 'lucide-react';
 import { useDatabase } from '../hooks/useDatabase';
@@ -9,9 +8,24 @@ import DataTable from '../components/UI/DataTable';
 import BusForm from '../components/Forms/BusForm';
 import CSVUpload from '../components/Forms/CSVUpload';
 import { useToast } from '../hooks/use-toast';
+import * as RadixSelect from '@radix-ui/react-select';
+import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
+
+interface CSVBusRow {
+  busId: string;
+  driverName: string;
+  driverPhone: string;
+  capacity: string;
+  assignedRoutes: string;
+  branchId: string;
+  maintenanceStatus: 'good' | 'needs_service' | 'in_service';
+  lastMaintenance: string;
+  nextMaintenance: string;
+  status: 'active' | 'inactive';
+}
 
 const Buses: React.FC = () => {
-  const { buses, branches, routes, deleteBus } = useDatabase();
+  const { buses, branches, routes, deleteBus, updateBus } = useDatabase();
   const { toast } = useToast();
   
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -69,7 +83,7 @@ const Buses: React.FC = () => {
     setEditingBus(null);
   };
 
-  const handleBulkUpload = async (csvData: any[]) => {
+  const handleBulkUpload = async (csvData: CSVBusRow[]) => {
     try {
       const busesToAdd: Bus[] = csvData.map(row => ({
         id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
@@ -98,6 +112,39 @@ const Buses: React.FC = () => {
     }
   };
 
+  const handleCleanupOrphanedRoutes = async () => {
+    if (!window.confirm('This will remove invalid route assignments from all buses. Continue?')) {
+      return;
+    }
+
+    try {
+      const validRouteIds = routes.map(r => r.id);
+      let updatedCount = 0;
+
+      for (const bus of buses) {
+        const originalRoutes = bus.assignedRoutes;
+        const validRoutes = originalRoutes.filter(routeId => validRouteIds.includes(routeId));
+        
+        if (validRoutes.length !== originalRoutes.length) {
+          await updateBus({ id: bus.id, data: { assignedRoutes: validRoutes } });
+          updatedCount++;
+        }
+      }
+
+      toast({
+        title: "Cleanup Complete",
+        description: `Updated ${updatedCount} buses by removing orphaned route references.`,
+      });
+    } catch (error) {
+      console.error('Error cleaning up orphaned routes:', error);
+      toast({
+        title: "Error",
+        description: "Failed to cleanup orphaned routes",
+        variant: "destructive",
+      });
+    }
+  };
+
   const csvTemplateHeaders = [
     'busId',
     'driverName',
@@ -123,11 +170,12 @@ const Buses: React.FC = () => {
     {
       key: 'driverName',
       header: 'Driver Name',
+      className: 'w-[120px]',
       sortable: true,
       render: (value: string) => (
         <div className="flex items-center space-x-2">
           <User className="h-4 w-4 text-gray-400" />
-          <span className="font-medium">{value}</span>
+          <span className="font-medium whitespace-nowrap">{value}</span>
         </div>
       )
     },
@@ -144,12 +192,13 @@ const Buses: React.FC = () => {
     {
       key: 'branchId',
       header: 'Branch',
+      className: 'w-[120px]',
       render: (value: string, bus: Bus) => {
         const branch = branches.find(b => b.id === value);
         return branch ? (
           <div className="flex items-center space-x-2">
             <Building className="h-4 w-4 text-blue-500" />
-            <span className="text-gray-600">{branch.name}</span>
+            <span className="text-gray-600 whitespace-nowrap">{branch.name}</span>
           </div>
         ) : (
           <span className="text-gray-400">No Branch</span>
@@ -167,15 +216,25 @@ const Buses: React.FC = () => {
     {
       key: 'assignedRoutes',
       header: 'Assigned Routes',
+      className: 'w-[120px]',
       render: (value: string[], bus: Bus) => (
         <div className="flex flex-wrap gap-1">
           {value.length > 0 ? value.map(routeId => {
             const route = routes.find(r => r.id === routeId);
-            return (
-              <span key={routeId} className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                {route ? route.name : routeId}
-              </span>
-            );
+            if (route) {
+              return (
+                <span key={routeId} className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 whitespace-nowrap">
+                  {route.name}
+                </span>
+              );
+            } else {
+              // Route doesn't exist - show warning
+              return (
+                <span key={routeId} className="px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800 border border-red-300">
+                  Route Not Found
+                </span>
+              );
+            }
           }) : (
             <span className="text-gray-400 text-sm">No routes assigned</span>
           )}
@@ -211,7 +270,7 @@ const Buses: React.FC = () => {
     {
       key: 'actions',
       header: 'Actions',
-      render: (_: any, bus: Bus) => (
+      render: (_: unknown, bus: Bus) => (
         <div className="flex space-x-2">
           <CustomButton
             variant="ghost"
@@ -246,6 +305,13 @@ const Buses: React.FC = () => {
             <Upload className="h-4 w-4 mr-2" />
             Bulk Upload
           </CustomButton>
+          <CustomButton 
+            variant="outline" 
+            onClick={handleCleanupOrphanedRoutes}
+            className="text-orange-600 border-orange-300 hover:bg-orange-50"
+          >
+            Clean Up Data
+          </CustomButton>
           <CustomButton onClick={handleAddBus}>
             <Plus className="h-4 w-4 mr-2" />
             Add Bus
@@ -267,39 +333,164 @@ const Buses: React.FC = () => {
             />
           </div>
           
-          <select
-            className="input-field"
+          <RadixSelect.Root
             value={branchFilter}
-            onChange={(e) => setBranchFilter(e.target.value)}
+            onValueChange={value => setBranchFilter(value)}
           >
-            <option value="all">All Branches</option>
-            {branches.map(branch => (
-              <option key={branch.id} value={branch.id}>
-                {branch.name}
-              </option>
-            ))}
-          </select>
+            <RadixSelect.Trigger
+              className="input-field flex items-center justify-between"
+              aria-label="Branch Filter"
+            >
+              <RadixSelect.Value placeholder="All Branches" />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="all"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>All Branches</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  {branches.map(branch => (
+                    <RadixSelect.Item
+                      key={branch.id}
+                      value={branch.id}
+                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                    >
+                      <RadixSelect.ItemText>{branch.name}</RadixSelect.ItemText>
+                      <RadixSelect.ItemIndicator className="ml-auto">
+                        <CheckIcon />
+                      </RadixSelect.ItemIndicator>
+                    </RadixSelect.Item>
+                  ))}
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
           
-          <select
-            className="input-field"
+          <RadixSelect.Root
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onValueChange={value => setStatusFilter(value)}
           >
-            <option value="all">All Status</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
+            <RadixSelect.Trigger
+              className="input-field flex items-center justify-between"
+              aria-label="Status Filter"
+            >
+              <RadixSelect.Value placeholder="All Status" />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="all"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>All Status</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="active"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Active</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="inactive"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Inactive</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
           
-          <select
-            className="input-field"
+          <RadixSelect.Root
             value={maintenanceFilter}
-            onChange={(e) => setMaintenanceFilter(e.target.value)}
+            onValueChange={value => setMaintenanceFilter(value)}
           >
-            <option value="all">All Maintenance</option>
-            <option value="good">Good</option>
-            <option value="needs_service">Needs Service</option>
-            <option value="in_service">In Service</option>
-          </select>
+            <RadixSelect.Trigger
+              className="input-field flex items-center justify-between"
+              aria-label="Maintenance Filter"
+            >
+              <RadixSelect.Value placeholder="All Maintenance" />
+              <RadixSelect.Icon>
+                <ChevronDownIcon />
+              </RadixSelect.Icon>
+            </RadixSelect.Trigger>
+            <RadixSelect.Portal>
+              <RadixSelect.Content
+                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                position="popper"
+                style={{ width: 'var(--radix-select-trigger-width)' }}
+              >
+                <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="all"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>All Maintenance</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="good"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Good</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="needs_service"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Needs Service</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="in_service"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>In Service</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                </RadixSelect.Viewport>
+              </RadixSelect.Content>
+            </RadixSelect.Portal>
+          </RadixSelect.Root>
         </div>
       </div>
 

@@ -1,11 +1,14 @@
-
 import React from 'react';
 import { Users, MapPin, Bus, CreditCard, TrendingUp, AlertCircle } from 'lucide-react';
 import { useDatabase } from '../hooks/useDatabase';
 import { useAuthContext } from '../components/Auth/AuthContext';
+import { calculateDistanceBasedFee } from '../lib/utils';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "../components/UI/tabs";
+import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "../components/UI/select";
+import { Link } from 'react-router-dom';
 
 const Dashboard: React.FC = () => {
-  const { students, routes, buses, payments, branches } = useDatabase();
+  const { students, routes, buses, payments, branches, studentsLoading, paymentsLoading } = useDatabase();
   const { profile } = useAuthContext();
 
   // Calculate dashboard stats from real data
@@ -23,6 +26,15 @@ const Dashboard: React.FC = () => {
              payment.status === 'completed';
     })
     .reduce((sum, payment) => sum + payment.amount, 0);
+
+  const yearlyRevenue = payments
+    .filter(payment => {
+      const paymentDate = new Date(payment.paymentDate);
+      return paymentDate.getFullYear() === currentYear && payment.status === 'completed';
+    })
+    .reduce((sum, payment) => sum + payment.amount, 0);
+
+  const [revenueView, setRevenueView] = React.useState<'monthly' | 'yearly'>('monthly');
 
   const StatCard: React.FC<{
     title: string;
@@ -54,13 +66,37 @@ const Dashboard: React.FC = () => {
     .sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime())
     .slice(0, 5);
 
-  const pendingStudents = students.filter(student => student.pendingBalance > 0);
+  // Filter students with pending balance > 0
+  const pendingStudents = students.filter(student => {
+    // Calculate annual fee
+    let annualFee = student.annualFee;
+    if (student.distanceFromEndpoint && student.distanceFromEndpoint > 0) {
+      annualFee = calculateDistanceBasedFee(student.distanceFromEndpoint);
+    }
+    
+    // Calculate actual pending balance as annualFee - totalPaid
+    const calculatedPendingBalance = Math.max(annualFee - (student.totalPaid || 0), 0);
+    
+    return calculatedPendingBalance > 0;
+  }).map(student => {
+    // Calculate annual fee for display
+    let annualFee = student.annualFee;
+    if (student.distanceFromEndpoint && student.distanceFromEndpoint > 0) {
+      annualFee = calculateDistanceBasedFee(student.distanceFromEndpoint);
+    }
+    
+    // Return student with calculated pending balance
+    return {
+      ...student,
+      calculatedPendingBalance: Math.max(annualFee - (student.totalPaid || 0), 0)
+    };
+  });
 
   return (
     <div className="space-y-6">
       {/* Welcome Header */}
       <div className="bg-gradient-to-r from-primary-500 to-purple-600 rounded-xl p-6 text-white">
-        <h1 className="text-2xl font-bold">Welcome back, {profile?.full_name || 'User'}!</h1>
+        <h1 className="text-2xl font-bold">Welcome back, {profile?.fullName || 'User'}!</h1>
         <p className="text-primary-100 mt-1">
           Here's what's happening with your school bus system today.
         </p>
@@ -86,12 +122,32 @@ const Dashboard: React.FC = () => {
           icon={Bus}
           color="bg-purple-500"
         />
-        <StatCard
-          title="Monthly Revenue"
-          value={`₹${monthlyRevenue.toLocaleString()}`}
-          icon={CreditCard}
-          color="bg-warning-500"
-        />
+        <div className="card relative">
+          <div className="absolute top-2 right-3 z-10">
+            <Select value={revenueView} onValueChange={v => setRevenueView(v as 'monthly' | 'yearly')}>
+              <SelectTrigger className="h-4 w-14 text-[9px] px-0 py-0 bg-transparent border-none shadow-none focus:ring-0 focus:outline-none font-bold text-black">
+                <SelectValue className="font-bold text-black" />
+              </SelectTrigger>
+              <SelectContent className="text-[9px] min-w-[3.5rem] bg-[#f5f5f5] border-none shadow-none">
+                <SelectItem value="monthly" className="text-[9px] font-bold text-black bg-transparent">Monthly</SelectItem>
+                <SelectItem value="yearly" className="text-[9px] font-bold text-black bg-transparent">Yearly</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-start">
+            <div className="flex-shrink-0 p-3 rounded-lg bg-warning-500">
+              <CreditCard className="h-6 w-6 text-white" />
+            </div>
+            <div className="ml-4 flex-1 text-left">
+              <p className="text-xs font-medium text-claude-600 mb-1">
+                {revenueView === 'monthly' ? 'Monthly Revenue' : 'Yearly Revenue'}
+              </p>
+              <p className="text-2xl font-semibold text-claude-900">
+                ₹{(revenueView === 'monthly' ? monthlyRevenue : yearlyRevenue).toLocaleString()}
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -137,20 +193,42 @@ const Dashboard: React.FC = () => {
             </span>
           </div>
           <div className="space-y-3">
-            {pendingStudents.slice(0, 5).map((student) => (
-              <div key={student.id} className="flex items-center justify-between p-3 bg-warning-50 rounded-lg">
-                <div>
-                  <p className="font-medium text-claude-900">{student.fullName}</p>
-                  <p className="text-sm text-claude-500">Student ID: {student.studentId}</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-semibold text-warning-600">₹{student.pendingBalance}</p>
-                  <p className="text-xs text-claude-500">Overdue</p>
-                </div>
-              </div>
-            ))}
-            {pendingStudents.length === 0 && (
+            {studentsLoading ? (
+              <p className="text-claude-500 text-center py-4">Loading...</p>
+            ) : pendingStudents.length > 0 ? (
+              pendingStudents.slice(0, 5).map((student) => {
+                // Calculate annual fee for this student
+                let annualFee = student.annualFee;
+                if (student.distanceFromEndpoint && student.distanceFromEndpoint > 0) {
+                  annualFee = calculateDistanceBasedFee(student.distanceFromEndpoint);
+                }
+                const calculatedPendingBalance = Math.max(annualFee - (student.totalPaid || 0), 0);
+                
+                return (
+                  <div key={student.id} className="flex items-center justify-between p-3 bg-warning-50 rounded-lg">
+                    <div>
+                      <p className="font-medium text-claude-900">{student.fullName}</p>
+                      <p className="text-sm text-claude-500">
+                        Student ID: {student.studentId}
+                        {student.assignedRouteId && ` • Route: ${routes.find(r => r.id === student.assignedRouteId)?.name || 'Unknown'}`}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-semibold text-warning-600">
+                        ₹{calculatedPendingBalance.toLocaleString()}
+                      </p>
+                      <p className="text-xs text-claude-500">Pending</p>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
               <p className="text-claude-500 text-center py-4">No pending payments</p>
+            )}
+            {pendingStudents.length > 5 && (
+              <a href="/students?filter=pending" className="block text-center text-primary-600 hover:text-primary-700 text-sm font-medium pt-2">
+                View all {pendingStudents.length} students with pending payments
+              </a>
             )}
           </div>
         </div>
@@ -192,6 +270,8 @@ const Dashboard: React.FC = () => {
           </a>
         </div>
       </div>
+
+      <Link to="/admin/fee-slabs">Manage Fee Slabs</Link>
     </div>
   );
 };

@@ -4,9 +4,9 @@ import { Upload, Download, AlertCircle, CheckCircle, X } from 'lucide-react';
 import CustomButton from '../UI/CustomButton';
 
 interface CSVUploadProps {
-  onUpload: (data: any[]) => Promise<void>;
+  onUpload: (data: unknown[]) => Promise<void>;
   templateHeaders: string[];
-  entityType: 'students' | 'routes' | 'buses' | 'branches';
+  entityType: 'students' | 'routes' | 'buses' | 'branches' | 'slabs';
   onClose: () => void;
 }
 
@@ -16,7 +16,7 @@ const CSVUpload: React.FC<CSVUploadProps> = ({
   entityType, 
   onClose 
 }) => {
-  const [csvData, setCsvData] = useState<any[]>([]);
+  const [csvData, setCsvData] = useState<unknown[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [uploadStatus, setUploadStatus] = useState<'idle' | 'success' | 'error'>('idle');
@@ -34,13 +34,13 @@ const CSVUpload: React.FC<CSVUploadProps> = ({
     window.URL.revokeObjectURL(url);
   };
 
-  const parseCSV = (text: string): any[] => {
+  const parseCSV = (text: string): unknown[] => {
     const lines = text.trim().split('\n');
     const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
     
     return lines.slice(1).map(line => {
       const values = line.split(',').map(v => v.trim().replace(/"/g, ''));
-      const obj: any = {};
+      const obj: unknown = {};
       headers.forEach((header, index) => {
         obj[header] = values[index] || '';
       });
@@ -48,7 +48,7 @@ const CSVUpload: React.FC<CSVUploadProps> = ({
     });
   };
 
-  const validateData = (data: any[]): string[] => {
+  const validateData = (data: unknown[]): string[] => {
     const errors: string[] = [];
     
     data.forEach((row, index) => {
@@ -87,6 +87,7 @@ const CSVUpload: React.FC<CSVUploadProps> = ({
       }
     };
     reader.readAsText(file);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templateHeaders]);
 
   const handleUpload = async () => {

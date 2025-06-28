@@ -21,15 +21,15 @@ const CreateDummyUsers = () => {
       }
 
       const results = data.results;
-      const successful = results.filter((r: any) => r.success);
-      const failed = results.filter((r: any) => !r.success);
+      const successful = results.filter((r: { success: boolean }) => r.success);
+      const failed = results.filter((r: { success: boolean }) => !r.success);
 
       if (successful.length > 0) {
         toast.success(`Successfully created ${successful.length} dummy users`);
       }
 
       if (failed.length > 0) {
-        failed.forEach((f: any) => {
+        failed.forEach((f: { email: string; error: string }) => {
           toast.error(`Failed to create ${f.email}: ${f.error}`);
         });
       }

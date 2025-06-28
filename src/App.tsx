@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
@@ -18,6 +17,7 @@ import Branches from './pages/Branches';
 import Payments from './pages/Payments';
 import Reports from './pages/Reports';
 import NotFound from './pages/NotFound';
+import FeeSlabs from './pages/FeeSlabs';
 
 const queryClient = new QueryClient();
 
@@ -43,6 +43,7 @@ const App = () => (
                 <Route path="branches" element={<Branches />} />
                 <Route path="payments" element={<Payments />} />
                 <Route path="reports" element={<Reports />} />
+                <Route path="admin/fee-slabs" element={<FeeSlabs />} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>

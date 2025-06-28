@@ -1,15 +1,17 @@
-
 import { useState, useEffect } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { toCamelCase } from '@/lib/utils';
 
 export interface UserProfile {
   id: string;
   email: string;
-  full_name: string;
+  fullName: string;
   phone?: string;
-  created_at: string;
-  updated_at: string;
+  createdAt: string;
+  updatedAt: string;
+  role: 'admin' | 'branch_manager' | 'parent_student';
+  branchId?: string | null;
 }
 
 export const useAuth = () => {
@@ -38,7 +40,10 @@ export const useAuth = () => {
               if (error) {
                 console.error('Error fetching profile:', error);
               } else {
-                setProfile(profileData);
+                // Only update profile if the data has actually changed
+                if (JSON.stringify(toCamelCase(profileData)) !== JSON.stringify(profile)) {
+                  setProfile(toCamelCase(profileData) as UserProfile);
+                }
               }
             } catch (error) {
               console.error('Profile fetch error:', error);
@@ -63,34 +68,29 @@ export const useAuth = () => {
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [profile]);
 
   const signIn = async (email: string, password: string) => {
-    const redirectUrl = `${window.location.origin}/`;
-    
-    const { data, error } = await supabase.auth.signInWithPassword({
+    return supabase.auth.signInWithPassword({
       email,
       password,
     });
-    
-    return { data, error };
   };
 
-  const signUp = async (email: string, password: string, fullName: string) => {
+  const signUp = async (email: string, password: string, fullName: string, branchId: string) => {
     const redirectUrl = `${window.location.origin}/`;
     
-    const { data, error } = await supabase.auth.signUp({
+    return supabase.auth.signUp({
       email,
       password,
       options: {
         emailRedirectTo: redirectUrl,
         data: {
-          full_name: fullName
+          full_name: fullName,
+          branch_id: branchId
         }
       }
     });
-    
-    return { data, error };
   };
 
   const signOut = async () => {
