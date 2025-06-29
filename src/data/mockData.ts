@@ -60,7 +60,8 @@ export const mockStudents: Student[] = [
     routeChangeHistory: [],
     createdAt: '2024-01-15T08:00:00.000Z',
     updatedAt: '2024-01-15T08:00:00.000Z',
-    class: 'junior inter'
+    class: 'junior inter',
+    academicYear: '2025-2026'
   },
   {
     id: 'student-2',
@@ -83,7 +84,8 @@ export const mockStudents: Student[] = [
     routeChangeHistory: [],
     createdAt: '2024-01-15T08:00:00.000Z',
     updatedAt: '2024-01-15T08:00:00.000Z',
-    class: 'junior inter'
+    class: 'junior inter',
+    academicYear: '2025-2026'
   },
   {
     id: 'student-3',
@@ -106,7 +108,8 @@ export const mockStudents: Student[] = [
     routeChangeHistory: [],
     createdAt: '2024-01-15T08:00:00.000Z',
     updatedAt: '2024-01-15T08:00:00.000Z',
-    class: 'junior inter'
+    class: 'junior inter',
+    academicYear: '2025-2026'
   },
   {
     id: 'student-4',
@@ -129,7 +132,8 @@ export const mockStudents: Student[] = [
     routeChangeHistory: [],
     createdAt: '2024-01-15T08:00:00.000Z',
     updatedAt: '2024-01-15T08:00:00.000Z',
-    class: 'junior inter'
+    class: 'junior inter',
+    academicYear: '2025-2026'
   },
 ];
 

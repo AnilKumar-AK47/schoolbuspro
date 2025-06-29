@@ -8,6 +8,7 @@ export interface Student {
   pickupLocation?: string;
   distanceFromEndpoint?: number;
   class: 'junior inter' | 'senior inter';
+  academicYear: string;
   emergencyContact: {
     name: string;
     phone: string;

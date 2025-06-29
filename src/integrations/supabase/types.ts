@@ -350,6 +350,7 @@ export type Database = {
           total_paid: number
           updated_at: string | null
           user_id: string | null
+          academic_year: string
         }
         Insert: {
           address: string
@@ -369,6 +370,7 @@ export type Database = {
           total_paid?: number
           updated_at?: string | null
           user_id?: string | null
+          academic_year?: string
         }
         Update: {
           address?: string
@@ -388,6 +390,7 @@ export type Database = {
           total_paid?: number
           updated_at?: string | null
           user_id?: string | null
+          academic_year?: string
         }
         Relationships: [
           {

@@ -30,6 +30,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
     pickupLocation: '',
     feeSlabId: '',
     distanceFromEndpoint: 0,
+    academicYear: '2025-2026',
     emergencyContactName: '',
     emergencyContactPhone: '',
     emergencyContactRelationship: '',
@@ -53,6 +54,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         pickupLocation: student.pickupLocation || '',
         feeSlabId: student.feeSlabId || '',
         distanceFromEndpoint: student.distanceFromEndpoint || 0,
+        academicYear: student.academicYear || '2025-2026',
         emergencyContactName: student.emergencyContact.name,
         emergencyContactPhone: student.emergencyContact.phone,
         emergencyContactRelationship: student.emergencyContact.relationship,
@@ -129,6 +131,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         pickupLocation: formData.pickupLocation || undefined,
         feeSlabId: formData.feeSlabId || null,
         distanceFromEndpoint: formData.distanceFromEndpoint || undefined,
+        academicYear: formData.academicYear,
         emergencyContact: {
           name: formData.emergencyContactName,
           phone: formData.emergencyContactPhone,
@@ -287,6 +290,24 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
               </RadixSelect.Content>
             </RadixSelect.Portal>
           </RadixSelect.Root>
+        </div>
+
+        <div>
+          <label htmlFor="academicYear" className="block text-sm font-medium text-claude-700 mb-1">
+            Academic Year *
+          </label>
+          <input
+            type="text"
+            id="academicYear"
+            name="academicYear"
+            required
+            className="input-field"
+            value={formData.academicYear}
+            onChange={handleChange}
+            placeholder="e.g., 2025-2026"
+            pattern="^\d{4}-\d{4}$"
+            title="Please enter academic year in format YYYY-YYYY (e.g., 2025-2026)"
+          />
         </div>
 
         <div>
@@ -668,51 +689,21 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
             <label htmlFor="assignedBusId" className="block text-sm font-medium text-claude-700 mb-1">
               Assigned Bus
             </label>
-            <RadixSelect.Root
+            <select
+              id="assignedBusId"
+              name="assignedBusId"
+              className="input-field"
               value={formData.assignedBusId}
-              onValueChange={value =>
-                setFormData(prev => ({
-                  ...prev,
-                  assignedBusId: value
-                }))
-              }
+              onChange={handleChange}
               disabled={!formData.assignedRouteId}
             >
-              <RadixSelect.Trigger
-                className="input-field flex items-center justify-between"
-                id="assignedBusId"
-                aria-label="Assigned Bus"
-              >
-                <RadixSelect.Value placeholder="No bus assigned" />
-                <RadixSelect.Icon>
-                  <ChevronDownIcon />
-                </RadixSelect.Icon>
-              </RadixSelect.Trigger>
-              <RadixSelect.Portal>
-                <RadixSelect.Content
-                  className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
-                  position="popper"
-                  style={{ width: 'var(--radix-select-trigger-width)' }}
-                >
-                  <RadixSelect.Viewport>
-                    {availableBuses.map(bus => (
-                      <RadixSelect.Item
-                        key={bus.id}
-                        value={bus.id}
-                        className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
-                      >
-                        <RadixSelect.ItemText>
-                          {bus.busId} - {bus.driverName}
-                        </RadixSelect.ItemText>
-                        <RadixSelect.ItemIndicator className="ml-auto">
-                          <CheckIcon />
-                        </RadixSelect.ItemIndicator>
-                      </RadixSelect.Item>
-                    ))}
-                  </RadixSelect.Viewport>
-                </RadixSelect.Content>
-              </RadixSelect.Portal>
-            </RadixSelect.Root>
+              <option value="">No bus assigned</option>
+              {availableBuses.map((bus) => (
+                <option key={bus.id} value={bus.id}>
+                  {bus.busId} - {bus.driverName} (Capacity: {bus.capacity})
+                </option>
+              ))}
+            </select>
             {!formData.assignedRouteId && (
               <p className="text-xs text-gray-500 mt-1">
                 Please select a route first to see available buses

@@ -229,6 +229,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     'fullName',
     'studentId',
     'class',
+    'academicYear',
     'email',
     'phone',
     'address',
@@ -571,6 +572,17 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
           value === 'junior inter' ? 'bg-purple-100 text-purple-800' : 'bg-indigo-100 text-indigo-800'
         }`}>
           {value === 'junior inter' ? 'Jr. Inter' : 'Sr. Inter'}
+        </span>
+      )
+    },
+    {
+      key: 'academicYear',
+      header: 'Academic Year',
+      sortable: true,
+      className: 'w-[120px]',
+      render: (value: string) => (
+        <span className="px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap bg-orange-100 text-orange-800">
+          {value}
         </span>
       )
     },
