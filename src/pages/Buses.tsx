@@ -10,6 +10,7 @@ import CSVUpload from '../components/Forms/CSVUpload';
 import { useToast } from '../hooks/use-toast';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
+import { busesService } from '../services/database';
 
 interface CSVBusRow {
   busId: string;
@@ -85,29 +86,36 @@ const Buses: React.FC = () => {
 
   const handleBulkUpload = async (csvData: CSVBusRow[]) => {
     try {
-      const busesToAdd: Bus[] = csvData.map(row => ({
-        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-        busId: row.busId,
-        driverName: row.driverName,
-        driverPhone: row.driverPhone,
-        capacity: parseInt(row.capacity) || 0,
-        assignedRoutes: row.assignedRoutes ? row.assignedRoutes.split(',').map((s: string) => s.trim()) : [],
-        branchId: row.branchId || null,
-        maintenanceStatus: (row.maintenanceStatus as 'good' | 'needs_service' | 'in_service') || 'good',
-        lastMaintenance: row.lastMaintenance ? `${row.lastMaintenance}T00:00:00Z` : undefined,
-        nextMaintenance: row.nextMaintenance ? `${row.nextMaintenance}T00:00:00Z` : undefined,
-        status: (row.status as 'active' | 'inactive') || 'active',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }));
+      // Process each bus from CSV
+      for (const row of csvData) {
+        const busData: Omit<Bus, 'id' | 'createdAt' | 'updatedAt'> = {
+          busId: row.busId,
+          driverName: row.driverName,
+          driverPhone: row.driverPhone,
+          capacity: parseInt(row.capacity) || 0,
+          assignedRoutes: row.assignedRoutes ? row.assignedRoutes.split(',').map((s: string) => s.trim()) : [],
+          branchId: row.branchId || null,
+          maintenanceStatus: (row.maintenanceStatus as 'good' | 'needs_service' | 'in_service') || 'good',
+          lastMaintenance: row.lastMaintenance ? `${row.lastMaintenance}T00:00:00Z` : undefined,
+          nextMaintenance: row.nextMaintenance ? `${row.nextMaintenance}T00:00:00Z` : undefined,
+          status: (row.status as 'active' | 'inactive') || 'active',
+        };
 
-      busesToAdd.forEach(bus => {
-        console.log('Adding bus:', bus);
+        // Create bus in database
+        await busesService.create(busData);
+      }
+
+      toast({
+        title: "Success",
+        description: `Successfully uploaded ${csvData.length} buses`,
       });
-
-      console.log(`Successfully uploaded ${busesToAdd.length} buses`);
     } catch (error) {
       console.error('Error processing bulk upload:', error);
+      toast({
+        title: "Error",
+        description: "Failed to upload buses. Please check the CSV format and try again.",
+        variant: "destructive",
+      });
       throw error;
     }
   };

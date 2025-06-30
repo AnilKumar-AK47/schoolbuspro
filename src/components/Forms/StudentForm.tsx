@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useDatabase } from '../../hooks/useDatabase';
-import { FeeSlab, Student } from '../../types';
+import {  Student } from '../../types';
 import CustomButton from '../UI/CustomButton';
 import { useToast } from '../../hooks/use-toast';
-import { calculateDistanceBasedFee, getMonthlyFeeFromAnnual } from '../../lib/utils';
+import { calculateDistanceBasedFee } from '../../lib/utils';
 import { useAuthContext } from '../Auth/AuthContext';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
@@ -12,7 +12,6 @@ interface StudentFormProps {
   student?: Student | null;
   onClose: () => void;
   // feeSlabs: FeeSlab[]; // ✅ Add this
-
 }
 
 const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
@@ -653,7 +652,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
               >
                 <RadixSelect.Value
                   placeholder="No route assigned"
-                  className="w-0 min-w-0 flex-1 overflow-hidden whitespace-nowrap text-ellipsis"
+                  className="w-0 min-w-0 flex-1 "
                 />
                 <RadixSelect.Icon>
                   <ChevronDownIcon />
@@ -661,7 +660,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
               </RadixSelect.Trigger>
               <RadixSelect.Portal>
                 <RadixSelect.Content
-                  className="z-50 bg-white rounded shadow-lg max-h-56  overflow-y-auto min-w-[350px] w-[400px]"
+                  className="z-50 bg-white rounded shadow-lg max-h-56  overflow-y-auto min-w-[400px] w-[450px]"
                   position="popper"
                 >
                   <RadixSelect.Viewport>
@@ -672,7 +671,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
                         className="px-4 py-2 cursor-pointer w-full hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
                       >
                         <RadixSelect.ItemText>
-                         {route.startPoint}-{route.endPoint}
+                         {route.startPoint}-{route.endPoint} ({route.name})
                         </RadixSelect.ItemText>
                         <RadixSelect.ItemIndicator className="ml-auto">
                           <CheckIcon />
@@ -770,12 +769,8 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         {formData.assignedRouteId && (
           <div className="mt-4 p-4 bg-blue-50 rounded-lg">
             <p className="text-sm text-blue-700">
-              <strong>Pick Up Point:</strong>  {formData.pickupLocation}
-              {formData.distanceFromEndpoint > 0 && (
-                <span className="ml-2 text-blue-600">
-                  ({formData.distanceFromEndpoint}km from endpoint)
-                </span>
-              )}
+              <strong>Pick Up Point:</strong>  {formData.pickupLocation} 
+              
             </p>
             {formData.assignedBusId && (
               <p className="text-sm text-blue-700 mt-1">

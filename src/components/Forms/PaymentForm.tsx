@@ -75,6 +75,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
 
       const payment: Omit<Payment, 'id' | 'createdAt'> = {
         transactionId: `TXN${Date.now()}`,
+        receiptNumber: `REC/${new Date().getFullYear()}/${selectedStudent.studentId}/${Date.now().toString().slice(-6)}`,
         studentId: formData.studentId,
         studentName: selectedStudent.fullName,
         amount: formData.amount,
@@ -82,7 +83,6 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
         paymentMethod: formData.paymentMethod,
         routeId: selectedStudent.assignedRouteId || '',
         annualFee: getMonthlyFeeFromAnnual(annualFee),
-
         status: 'completed',
         description: formData.description || 'Payment recorded by admin',
       };

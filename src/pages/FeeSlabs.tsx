@@ -88,7 +88,10 @@ const FeeSlabs: React.FC = () => {
     {
       key: 'annualFee',
       header: 'Annual Fee',
-      sortable: true
+      sortable: true,
+      render: (_: unknown, slab: FeeSlab) => (
+        <span>₹{slab.annualFee?.toLocaleString() || 0}</span>
+      )
     },
     {
       key: 'actions',
@@ -115,7 +118,7 @@ const FeeSlabs: React.FC = () => {
     }
   ];
 
-  const csvTemplateHeaders = ['min_distance', 'max_distance', 'annual_fee'];
+  const csvTemplateHeaders = ['minDistance', 'maxDistance', 'annualFee'];
 
   const handleBulkUpload = async (csvData: FeeSlab[]) => {
     try {
@@ -186,6 +189,7 @@ const FeeSlabs: React.FC = () => {
             setIsModalOpen(false);
             fetchSlabs();
           }}
+          onCancel={() => setIsModalOpen(false)}
         />
       </Modal>
 

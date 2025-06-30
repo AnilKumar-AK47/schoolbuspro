@@ -187,7 +187,8 @@ export const mockBuses: Bus[] = [
 export const mockPayments: Payment[] = [
   {
     id: 'payment-1',
-    transactionId: 'TXN2024001',
+    transactionId: 'TXN1705312800000',
+    receiptNumber: 'REC2024001',
     studentId: 'student-1',
     studentName: 'John Anderson',
     amount: 75,
@@ -201,7 +202,8 @@ export const mockPayments: Payment[] = [
   },
   {
     id: 'payment-2',
-    transactionId: 'TXN2024002',
+    transactionId: 'TXN1708005600000',
+    receiptNumber: 'REC2024002',
     studentId: 'student-1',
     studentName: 'John Anderson',
     amount: 75,
@@ -215,7 +217,8 @@ export const mockPayments: Payment[] = [
   },
   {
     id: 'payment-3',
-    transactionId: 'TXN2024003',
+    transactionId: 'TXN1705316400000',
+    receiptNumber: 'REC2024003',
     studentId: 'student-2',
     studentName: 'Emma Wilson',
     amount: 65,
@@ -229,7 +232,8 @@ export const mockPayments: Payment[] = [
   },
   {
     id: 'payment-4',
-    transactionId: 'TXN2024004',
+    transactionId: 'TXN1708009200000',
+    receiptNumber: 'REC2024004',
     studentId: 'student-2',
     studentName: 'Emma Wilson',
     amount: 65,
@@ -243,7 +247,8 @@ export const mockPayments: Payment[] = [
   },
   {
     id: 'payment-5',
-    transactionId: 'TXN2024005',
+    transactionId: 'TXN1710502800000',
+    receiptNumber: 'REC2024005',
     studentId: 'student-2',
     studentName: 'Emma Wilson',
     amount: 65,
@@ -257,7 +262,8 @@ export const mockPayments: Payment[] = [
   },
   {
     id: 'payment-6',
-    transactionId: 'TXN2024006',
+    transactionId: 'TXN1705317200000',
+    receiptNumber: 'REC2024006',
     studentId: 'student-3',
     studentName: 'Michael Brown',
     amount: 50,

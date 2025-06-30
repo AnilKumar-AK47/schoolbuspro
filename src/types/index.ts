@@ -75,6 +75,7 @@ export interface Branch {
 export interface Payment {
   id: string;
   transactionId: string;
+  receiptNumber: string;
   studentId: string;
   studentName: string;
   amount: number;

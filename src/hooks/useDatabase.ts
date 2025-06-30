@@ -1,4 +1,3 @@
-
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   studentsService,
@@ -115,6 +114,10 @@ export const useDatabase = () => {
     },
   });
 
+  const searchPaymentsByReceipt = async (receiptNumber: string): Promise<Payment[]> => {
+    return paymentsService.searchByReceiptNumber(receiptNumber);
+  };
+
   // Fee Slabs
   const feeSlabsQuery = useQuery({
     queryKey: ['feeSlabs'],
@@ -170,6 +173,7 @@ export const useDatabase = () => {
     payments: paymentsQuery.data || [],
     paymentsLoading: paymentsQuery.isLoading,
     createPayment: createPaymentMutation.mutateAsync,
+    searchPaymentsByReceipt,
 
     // Fee Slabs
     feeSlabs: feeSlabsQuery.data || [],

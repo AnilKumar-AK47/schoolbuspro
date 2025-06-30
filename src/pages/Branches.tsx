@@ -10,6 +10,7 @@ import CSVUpload from '../components/Forms/CSVUpload';
 import { useToast } from '../hooks/use-toast';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
+import { branchesService } from '../services/database';
 
 type CSVBranchData = {
   name: string;
@@ -83,29 +84,36 @@ const Branches: React.FC = () => {
 
   const handleBulkUpload = async (csvData: CSVBranchData[]) => {
     try {
-      const branchesToAdd: Branch[] = csvData.map(row => ({
-        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-        name: row.name,
-        branchId: row.branchId,
-        address: row.address,
-        contactPerson: row.contactPerson,
-        contactPhone: row.contactPhone,
-        contactEmail: row.contactEmail,
-        city: row.city,
-        state: row.state,
-        pincode: row.pincode,
-        status: (row.status as 'active' | 'inactive') || 'active',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }));
+      // Process each branch from CSV
+      for (const row of csvData) {
+        const branchData: Omit<Branch, 'id' | 'createdAt' | 'updatedAt'> = {
+          name: row.name,
+          branchId: row.branchId,
+          address: row.address,
+          contactPerson: row.contactPerson,
+          contactPhone: row.contactPhone,
+          contactEmail: row.contactEmail,
+          city: row.city,
+          state: row.state,
+          pincode: row.pincode,
+          status: (row.status as 'active' | 'inactive') || 'active',
+        };
 
-      branchesToAdd.forEach(branch => {
-        console.log('Adding branch:', branch);
+        // Create branch in database
+        await branchesService.create(branchData);
+      }
+
+      toast({
+        title: "Success",
+        description: `Successfully uploaded ${csvData.length} branches`,
       });
-
-      console.log(`Successfully uploaded ${branchesToAdd.length} branches`);
     } catch (error) {
       console.error('Error processing bulk upload:', error);
+      toast({
+        title: "Error",
+        description: "Failed to upload branches. Please check the CSV format and try again.",
+        variant: "destructive",
+      });
       throw error;
     }
   };

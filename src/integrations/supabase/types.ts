@@ -130,6 +130,7 @@ export type Database = {
           student_id: string
           student_name: string
           transaction_id: string
+          receipt_number: string
         }
         Insert: {
           amount: number
@@ -144,6 +145,7 @@ export type Database = {
           student_id: string
           student_name: string
           transaction_id: string
+          receipt_number: string
         }
         Update: {
           amount?: number
@@ -158,6 +160,7 @@ export type Database = {
           student_id?: string
           student_name?: string
           transaction_id?: string
+          receipt_number?: string
         }
         Relationships: [
           {

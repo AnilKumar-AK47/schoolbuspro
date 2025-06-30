@@ -33,7 +33,8 @@ const InstallmentPaymentForm: React.FC<InstallmentPaymentFormProps> = ({ student
     
     try {
       const payment = {
-        transactionId: `INS${Date.now()}`,
+        transactionId: `REC/${new Date().getFullYear()}/${student.studentId}/${Date.now().toString().slice(-6)}`,
+        receiptNumber: `RCPT/${new Date().getFullYear()}/${student.studentId}/${Date.now().toString().slice(-6)}`,
         studentId: student.id,
         studentName: student.fullName,
         amount: selectedInstallment.amount,

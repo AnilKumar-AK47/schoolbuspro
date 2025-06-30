@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { FeeSlab } from '../../types';
 import { useDatabase } from '../../hooks/useDatabase';
@@ -9,9 +8,10 @@ import CustomButton from '../UI/CustomButton';
 interface FeeSlabFormProps {
   slab: FeeSlab | null;
   onClose: () => void;
+  onCancel?: () => void;
 }
 
-const FeeSlabForm: React.FC<FeeSlabFormProps> = ({ slab, onClose }) => {
+const FeeSlabForm: React.FC<FeeSlabFormProps> = ({ slab, onClose, onCancel }) => {
   const { createFeeSlab, updateFeeSlab } = useDatabase();
   const { toast } = useToast();
 
@@ -83,6 +83,14 @@ const FeeSlabForm: React.FC<FeeSlabFormProps> = ({ slab, onClose }) => {
     }));
   };
 
+  const handleCancel = () => {
+    if (onCancel) {
+      onCancel();
+    } else {
+      onClose();
+    }
+  };
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -141,7 +149,7 @@ const FeeSlabForm: React.FC<FeeSlabFormProps> = ({ slab, onClose }) => {
         <CustomButton
           type="button"
           variant="outline"
-          onClick={onClose}
+          onClick={handleCancel}
         >
           Cancel
         </CustomButton>

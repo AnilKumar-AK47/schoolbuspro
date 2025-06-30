@@ -243,6 +243,7 @@ const Reports: React.FC = () => {
   ];
 
   const paymentColumns = [
+    { key: 'receiptNumber', header: 'Receipt Number' },
     { key: 'transactionId', header: 'Transaction ID' },
     { key: 'studentName', header: 'Student' },
     { 

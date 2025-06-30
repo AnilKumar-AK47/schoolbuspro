@@ -1,4 +1,3 @@
-
 import React, { useState, useCallback } from 'react';
 import { Upload, Download, AlertCircle, CheckCircle, X } from 'lucide-react';
 import CustomButton from '../UI/CustomButton';
@@ -22,7 +21,21 @@ const CSVUpload: React.FC<CSVUploadProps> = ({
   const [uploadStatus, setUploadStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
   const downloadTemplate = () => {
-    const csvContent = templateHeaders.join(',') + '\n';
+    const sampleData = getSampleData(entityType);
+    const csvContent = [
+      templateHeaders.join(','),
+      ...sampleData.map(row => 
+        templateHeaders.map(header => {
+          const value = row[header] || '';
+          // Handle values that might contain commas or quotes
+          if (typeof value === 'string' && (value.includes(',') || value.includes('"'))) {
+            return `"${value.replace(/"/g, '""')}"`;
+          }
+          return value;
+        }).join(',')
+      )
+    ].join('\n');
+    
     const blob = new Blob([csvContent], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -34,16 +47,117 @@ const CSVUpload: React.FC<CSVUploadProps> = ({
     window.URL.revokeObjectURL(url);
   };
 
+  const getSampleData = (entityType: string): Record<string, string>[] => {
+    switch (entityType) {
+      case 'students':
+        return [{
+          fullName: 'John Doe',
+          studentId: 'STU001',
+          class: 'junior inter',
+          academicYear: '2024-25',
+          email: 'john.doe@example.com',
+          phone: '9876543210',
+          address: '123 Main St, City',
+          pickupLocation: 'Bus Stop 1',
+          distanceFromEndpoint: '5.5',
+          emergencyContactName: 'Jane Doe',
+          emergencyContactPhone: '9876543211',
+          emergencyContactRelationship: 'Mother',
+          assignedRouteId: '',
+          assignedBusId: '',
+          branchId: '',
+          feeSlabId: '',
+          annualFee: '12000',
+          status: 'active'
+        }];
+      case 'routes':
+        return [{
+          name: 'Route 1',
+          routeId: 'R001',
+          startPoint: 'School',
+          endPoint: 'Downtown',
+          distance: '10.5',
+          status: 'active'
+        }];
+      case 'buses':
+        return [{
+          busId: 'BUS001',
+          driverName: 'Driver Name',
+          driverPhone: '9876543210',
+          capacity: '30',
+          assignedRoutes: 'R001,R002',
+          branchId: '',
+          maintenanceStatus: 'good',
+          lastMaintenance: '2024-01-15',
+          nextMaintenance: '2024-07-15',
+          status: 'active'
+        }];
+      case 'branches':
+        return [{
+          name: 'Main Branch',
+          branchId: 'BR001',
+          address: '123 School St',
+          contactPerson: 'Contact Person',
+          contactPhone: '9876543210',
+          contactEmail: 'contact@school.com',
+          city: 'City',
+          state: 'State',
+          pincode: '123456',
+          status: 'active'
+        }];
+      case 'slabs':
+        return [{
+          minDistance: '0',
+          maxDistance: '5',
+          annualFee: '12000'
+        }];
+      default:
+        return [];
+    }
+  };
+
   const parseCSV = (text: string): unknown[] => {
     const lines = text.trim().split('\n');
+    if (lines.length < 2) {
+      throw new Error('CSV file must have at least a header row and one data row');
+    }
+    
     const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
     
-    return lines.slice(1).map(line => {
-      const values = line.split(',').map(v => v.trim().replace(/"/g, ''));
+    return lines.slice(1).map((line, index) => {
+      // Handle quoted values properly
+      const values: string[] = [];
+      let current = '';
+      let inQuotes = false;
+      
+      for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            // Escaped quote
+            current += '"';
+            i++; // Skip next quote
+          } else {
+            // Toggle quote state
+            inQuotes = !inQuotes;
+          }
+        } else if (char === ',' && !inQuotes) {
+          // End of field
+          values.push(current.trim());
+          current = '';
+        } else {
+          current += char;
+        }
+      }
+      
+      // Add the last field
+      values.push(current.trim());
+      
       const obj: unknown = {};
-      headers.forEach((header, index) => {
-        obj[header] = values[index] || '';
+      headers.forEach((header, headerIndex) => {
+        obj[header] = values[headerIndex] || '';
       });
+      
       return obj;
     });
   };
@@ -51,15 +165,161 @@ const CSVUpload: React.FC<CSVUploadProps> = ({
   const validateData = (data: unknown[]): string[] => {
     const errors: string[] = [];
     
+    if (data.length === 0) {
+      errors.push('No data rows found in CSV file');
+      return errors;
+    }
+    
     data.forEach((row, index) => {
-      templateHeaders.forEach(header => {
-        if (!row[header] && ['name', 'routeId', 'busId', 'branchId'].includes(header)) {
-          errors.push(`Row ${index + 1}: ${header} is required`);
+      const rowNum = index + 1;
+      
+      // Check for required fields based on entity type
+      const requiredFields = getRequiredFields(entityType);
+      
+      requiredFields.forEach(field => {
+        if (!row[field] || (typeof row[field] === 'string' && row[field].trim() === '')) {
+          errors.push(`Row ${rowNum}: ${field} is required`);
         }
       });
+      
+      // Entity-specific validations
+      switch (entityType) {
+        case 'students':
+          validateStudentRow(row, rowNum, errors);
+          break;
+        case 'routes':
+          validateRouteRow(row, rowNum, errors);
+          break;
+        case 'buses':
+          validateBusRow(row, rowNum, errors);
+          break;
+        case 'branches':
+          validateBranchRow(row, rowNum, errors);
+          break;
+        case 'slabs':
+          validateSlabRow(row, rowNum, errors);
+          break;
+      }
     });
 
     return errors;
+  };
+
+  const getRequiredFields = (entityType: string): string[] => {
+    switch (entityType) {
+      case 'students':
+        return ['fullName', 'studentId', 'class', 'academicYear', 'email', 'phone'];
+      case 'routes':
+        return ['name', 'routeId', 'startPoint', 'endPoint'];
+      case 'buses':
+        return ['busId', 'driverName', 'driverPhone', 'capacity'];
+      case 'branches':
+        return ['name', 'branchId', 'address', 'contactPerson', 'contactPhone'];
+      case 'slabs':
+        return ['minDistance', 'maxDistance', 'annualFee'];
+      default:
+        return [];
+    }
+  };
+
+  const validateStudentRow = (row: unknown, rowNum: number, errors: string[]) => {
+    const student = row as Record<string, unknown>;
+    
+    // Validate class
+    if (student.class && !['junior inter', 'senior inter'].includes(student.class as string)) {
+      errors.push(`Row ${rowNum}: class must be 'junior inter' or 'senior inter'`);
+    }
+    
+    // Validate email format
+    if (student.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(student.email as string)) {
+      errors.push(`Row ${rowNum}: invalid email format`);
+    }
+    
+    // Validate distance
+    if (student.distanceFromEndpoint && isNaN(parseFloat(student.distanceFromEndpoint as string))) {
+      errors.push(`Row ${rowNum}: distanceFromEndpoint must be a number`);
+    }
+    
+    // Validate annual fee
+    if (student.annualFee && isNaN(parseFloat(student.annualFee as string))) {
+      errors.push(`Row ${rowNum}: annualFee must be a number`);
+    }
+    
+    // Validate status
+    if (student.status && !['active', 'inactive'].includes(student.status as string)) {
+      errors.push(`Row ${rowNum}: status must be 'active' or 'inactive'`);
+    }
+  };
+
+  const validateRouteRow = (row: unknown, rowNum: number, errors: string[]) => {
+    const route = row as Record<string, unknown>;
+    
+    // Validate distance
+    if (route.distance && isNaN(parseFloat(route.distance as string))) {
+      errors.push(`Row ${rowNum}: distance must be a number`);
+    }
+    
+    // Validate status
+    if (route.status && !['active', 'inactive'].includes(route.status as string)) {
+      errors.push(`Row ${rowNum}: status must be 'active' or 'inactive'`);
+    }
+  };
+
+  const validateBusRow = (row: unknown, rowNum: number, errors: string[]) => {
+    const bus = row as Record<string, unknown>;
+    
+    // Validate capacity
+    if (bus.capacity && (isNaN(parseInt(bus.capacity as string)) || parseInt(bus.capacity as string) <= 0)) {
+      errors.push(`Row ${rowNum}: capacity must be a positive number`);
+    }
+    
+    // Validate maintenance status
+    if (bus.maintenanceStatus && !['good', 'needs_service', 'in_service'].includes(bus.maintenanceStatus as string)) {
+      errors.push(`Row ${rowNum}: maintenanceStatus must be 'good', 'needs_service', or 'in_service'`);
+    }
+    
+    // Validate status
+    if (bus.status && !['active', 'inactive'].includes(bus.status as string)) {
+      errors.push(`Row ${rowNum}: status must be 'active' or 'inactive'`);
+    }
+  };
+
+  const validateBranchRow = (row: unknown, rowNum: number, errors: string[]) => {
+    const branch = row as Record<string, unknown>;
+    
+    // Validate email format
+    if (branch.contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(branch.contactEmail as string)) {
+      errors.push(`Row ${rowNum}: invalid contact email format`);
+    }
+    
+    // Validate status
+    if (branch.status && !['active', 'inactive'].includes(branch.status as string)) {
+      errors.push(`Row ${rowNum}: status must be 'active' or 'inactive'`);
+    }
+  };
+
+  const validateSlabRow = (row: unknown, rowNum: number, errors: string[]) => {
+    const slab = row as Record<string, unknown>;
+    
+    // Validate distances
+    if (slab.minDistance && isNaN(parseFloat(slab.minDistance as string))) {
+      errors.push(`Row ${rowNum}: minDistance must be a number`);
+    }
+    
+    if (slab.maxDistance && isNaN(parseFloat(slab.maxDistance as string))) {
+      errors.push(`Row ${rowNum}: maxDistance must be a number`);
+    }
+    
+    if (slab.annualFee && isNaN(parseFloat(slab.annualFee as string))) {
+      errors.push(`Row ${rowNum}: annualFee must be a number`);
+    }
+    
+    // Validate distance range
+    const minDist = parseFloat(slab.minDistance as string);
+    const maxDist = parseFloat(slab.maxDistance as string);
+    if (!isNaN(minDist) && !isNaN(maxDist) && minDist >= maxDist) {
+      errors.push(`Row ${rowNum}: minDistance must be less than maxDistance`);
+    }
   };
 
   const handleFileUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {

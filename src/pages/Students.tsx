@@ -15,9 +15,10 @@ import { calculateDistanceBasedFee } from '../lib/utils';
 import jsPDF from 'jspdf';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
+import { studentsService } from '../services/database';
 
 const Students: React.FC = () => {
-  const { students, routes, buses, branches, deleteStudent, updateStudent, studentsLoading } = useDatabase();
+  const { students, routes, buses, branches, deleteStudent, updateStudent, studentsLoading, createPayment, payments } = useDatabase();
   const { toast } = useToast();
   const { feeSlabs } = useDatabase(); // Add this
 
@@ -203,12 +204,53 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
   const handleBulkUpload = async (csvData: unknown[]) => {
     try {
       console.log('Bulk upload data:', csvData);
+      
+      // Process each student from CSV
+      for (const row of csvData) {
+        const studentData = row as Record<string, unknown>;
+        
+        // Map CSV data to student object
+        const student: Omit<Student, 'id' | 'createdAt' | 'updatedAt'> = {
+          fullName: studentData.fullName as string,
+          studentId: studentData.studentId as string,
+          class: (studentData.class as string).toLowerCase() as 'junior inter' | 'senior inter',
+          academicYear: studentData.academicYear as string,
+          email: studentData.email as string,
+          phone: studentData.phone as string,
+          address: studentData.address as string,
+          pickupLocation: studentData.pickupLocation as string,
+          distanceFromEndpoint: parseFloat(studentData.distanceFromEndpoint as string) || 0,
+          emergencyContact: {
+            name: studentData.emergencyContactName as string,
+            phone: studentData.emergencyContactPhone as string,
+            relationship: studentData.emergencyContactRelationship as string,
+          },
+          assignedRouteId: studentData.assignedRouteId as string || null,
+          assignedBusId: studentData.assignedBusId as string || null,
+          branchId: studentData.branchId as string || null,
+          feeSlabId: studentData.feeSlabId as string || null,
+          status: (studentData.status as 'active' | 'inactive') || 'active',
+          annualFee: parseFloat(studentData.annualFee as string) || 0,
+          totalPaid: 0,
+          pendingBalance: 0,
+          routeChangeHistory: []
+        };
+
+        // Create student in database
+        await studentsService.create(student);
+      }
+
       toast({
         title: "Success",
         description: `Successfully uploaded ${csvData.length} students`,
       });
     } catch (error) {
       console.error('Error processing bulk upload:', error);
+      toast({
+        title: "Error",
+        description: "Failed to upload students. Please check the CSV format and try again.",
+        variant: "destructive",
+      });
       throw error;
     }
   };
@@ -240,13 +282,44 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     'emergencyContactRelationship',
     'assignedRouteId',
     'assignedBusId',
+    'branchId',
+    'feeSlabId',
+    'annualFee',
     'status'
   ];
 
-  const handleDownloadReceipt = (student: Student) => {
-    if (!student || student.totalPaid <= 0) return;
+  const handleDownloadReceipt = async (student: Student) => {
+    console.log('handleDownloadReceipt called with student:', student);
+    if (!student || student.totalPaid <= 0) {
+      console.log('Student has no payments, returning early');
+      return;
+    }
     
-    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    try {
+      console.log('Starting receipt generation...');
+      
+      // Get existing payment records for this student
+      const studentPayments = payments.filter(p => p.studentId === student.id);
+      
+      // Use the most recent payment's receipt number, or generate a new one if no payments exist
+      let receiptNo: string;
+      if (studentPayments.length > 0) {
+        // Use the most recent payment's receipt number
+        const mostRecentPayment = studentPayments.sort((a, b) => 
+          new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime()
+        )[0];
+        receiptNo = mostRecentPayment.receiptNumber;
+        console.log('Using existing receipt number:', receiptNo);
+      } else {
+        // This shouldn't happen since we check totalPaid > 0, but just in case
+        const today = new Date();
+        receiptNo = `REC/${today.getFullYear()}/${student.studentId}/${Date.now().toString().slice(-6)}`;
+        console.log('Generated new receipt number:', receiptNo);
+      }
+      
+      // Continue with PDF generation
+      console.log('Starting PDF generation...');
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     
     // Helper function to convert number to words
     const numberToWords = (num: number): string => {
@@ -305,8 +378,6 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     
     // Receipt data
     const branchName = branch ? branch.name : '';
-    const today = new Date();
-    const receiptNo = `REC/${today.getFullYear()}/${student.studentId}/${Date.now().toString().slice(-6)}`;
     
     // Calculate fees
     const annualFee = student.distanceFromEndpoint && student.distanceFromEndpoint > 0
@@ -342,22 +413,18 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
       });
     }
     
-    // Only add pickup/distance row if at least one has meaningful value
-    const hasPickup = student.pickupLocation && student.pickupLocation.trim() !== '';
-    const hasDistance = student.distanceFromEndpoint && student.distanceFromEndpoint > 0;
-    if (hasPickup || hasDistance) {
+    // Only add pickup location row if it has value
+    if (student.pickupLocation && student.pickupLocation.trim() !== '') {
       studentDetailsRows.push({
-        left: 'Pickup:', leftValue: hasPickup ? (student.pickupLocation!.length > 30 ? student.pickupLocation!.substring(0, 30) + '...' : student.pickupLocation!) : '',
-        right: 'Distance:', rightValue: hasDistance ? `${student.distanceFromEndpoint} km` : ''
+        left: 'Pickup Location:', leftValue: student.pickupLocation,
+        right: 'Branch:', rightValue: branchName || ''
       });
-    }
-    
-    // Only add branch/address row if at least one has meaningful value
-    const hasAddress = student.address && student.address.trim() !== '';
-    if (branchName || hasAddress) {
+    } else if (branchName) {
+      // If no pickup location but branch exists, show branch on its own row
       studentDetailsRows.push({
         left: 'Branch:', leftValue: branchName,
-        right: 'Address:', rightValue: hasAddress ? (student.address.length > 35 ? student.address.substring(0, 35) + '...' : student.address) : ''
+        right: '',
+        rightValue: ''
       });
     }
     
@@ -393,7 +460,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
     doc.text(`Receipt No: ${receiptNo}`, 15, y);
-    doc.text(`Date: ${today.toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' })}`, 150, y);
+    doc.text(`Date: ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' })}`, 150, y);
     
     y += 10;
     
@@ -507,7 +574,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     // Payment details
     doc.setFont('helvetica', 'normal');
     doc.text('Payment Mode: Cash/Online Transfer', startX, y);
-    doc.text(`Transaction Date: ${today.toLocaleDateString('en-IN')}`, startX + 100, y);
+    doc.text(`Transaction Date: ${new Date().toLocaleDateString('en-IN')}`, startX + 100, y);
     
     y += 15;
     
@@ -524,7 +591,22 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     doc.text('This is a computer generated receipt', 105, y, { align: 'center' });
     
     // Save the PDF
-    doc.save(`Transport_Receipt_${student.studentId}_${today.getTime()}.pdf`);
+    console.log('About to save PDF...');
+    doc.save(`Transport_Receipt_${student.studentId}_${new Date().getTime()}.pdf`);
+    console.log('PDF saved successfully');
+    
+    toast({
+      title: "Success",
+      description: `Receipt generated successfully! Receipt number: ${receiptNo}`,
+    });
+    } catch (error) {
+      console.error('Error generating receipt:', error);
+      toast({
+        title: "Error",
+        description: "Failed to generate receipt",
+        variant: "destructive",
+      });
+    }
   };
 
   const columns = [

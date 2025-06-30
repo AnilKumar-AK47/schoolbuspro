@@ -18,10 +18,17 @@ const StudentTransactions: React.FC<StudentTransactionsProps> = ({ student, onCl
 
   const columns = [
     {
+      key: 'receiptNumber',
+      header: 'Receipt Number',
+      render: (value: string) => (
+        <span className="font-mono text-sm text-green-700 bg-green-50 px-2 py-1 rounded">{value}</span>
+      )
+    },
+    {
       key: 'transactionId',
       header: 'Transaction ID',
       render: (value: string) => (
-        <span className="font-mono text-sm">{value}</span>
+        <span className="font-mono text-sm text-blue-700 bg-blue-50 px-2 py-1 rounded">{value}</span>
       )
     },
     {

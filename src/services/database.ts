@@ -352,6 +352,39 @@ export const paymentsService = {
     });
   },
 
+  async searchByReceiptNumber(receiptNumber: string): Promise<Payment[]> {
+    const userInfo = await getCurrentUser();
+    
+    let query;
+    
+    // Add branch filtering for non-admin users by joining with students table
+    if (userInfo?.profile?.role !== 'admin' && userInfo?.profile?.branch_id) {
+      // Filter payments based on student's branch_id and search by both receipt_number and transaction_id
+      query = supabase
+        .from('payments')
+        .select(`
+          *,
+          students!inner(branch_id)
+        `)
+        .eq('students.branch_id', userInfo.profile.branch_id)
+        .or(`receipt_number.ilike.%${receiptNumber}%,transaction_id.ilike.%${receiptNumber}%`);
+    } else {
+      query = supabase
+        .from('payments')
+        .select('*')
+        .or(`receipt_number.ilike.%${receiptNumber}%,transaction_id.ilike.%${receiptNumber}%`);
+    }
+    
+    const { data, error } = await query;
+    if (error) throw error;
+    
+    // Clean up the data structure - remove the nested students object if it exists
+    return (data || []).map(payment => {
+      const { students, ...cleanPayment } = payment as Record<string, unknown>;
+      return toCamelCaseTyped<Payment>(cleanPayment as object);
+    });
+  },
+
   async create(payment: Omit<Payment, 'id' | 'createdAt'>) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const snakeData = toSnakeCaseTyped(payment) as any;
