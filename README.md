@@ -1,5 +1,5 @@
 
-# SchoolBus Pro - School Bus Management System
+# SchoolBus Pro - School Bus Management System.
 
 A comprehensive, modern school bus management system built with React, TypeScript, and TailwindCSS. This application provides a complete solution for managing students, routes, buses, payments, and generating detailed reports.
 
