@@ -9,9 +9,10 @@ import PaymentForm from '../components/Forms/PaymentForm';
 import jsPDF from 'jspdf';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
-import { useToast } from '../components/UI/use-toast';
+// import { useToast } from '../components/UI/use-toast';
 import { calculateDistanceBasedFee } from '../lib/utils';
 import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
 
 const Payments: React.FC = () => {
   const { payments, students, routes, branches, buses, paymentsLoading, searchPaymentsByReceipt } = useDatabase();
