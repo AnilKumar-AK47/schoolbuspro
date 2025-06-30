@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useDatabase } from '../../hooks/useDatabase';
 import { Bus } from '../../types';
-import CustomButton from '../UI/CustomButton';
+import CustomButton from '../ui/CustomButton';
 import { useToast } from '../../hooks/use-toast';
 import { useAuthContext } from '../Auth/AuthContext';
 import Select from 'react-select';

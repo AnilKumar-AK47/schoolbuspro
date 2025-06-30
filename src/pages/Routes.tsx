@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Plus, Edit, Trash2, Search, MapPin, Upload } from 'lucide-react';
 import { useDatabase } from '../hooks/useDatabase';
 import { Route } from '../types';
-import CustomButton from '../components/UI/CustomButton';
+import CustomButton from '../components/ui/CustomButton';
 import Modal from '../components/UI/Modal';
 import DataTable from '../components/UI/DataTable';
 import RouteForm from '../components/Forms/RouteForm';

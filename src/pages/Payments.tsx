@@ -2,17 +2,17 @@ import React, { useState, useMemo } from 'react';
 import { Plus, Search, Filter, Eye, CreditCard, Calendar, User, FileText, Receipt } from 'lucide-react';
 import { useDatabase } from '../hooks/useDatabase';
 import { Payment, Student } from '../types';
-import CustomButton from '../components/UI/CustomButton';
-import Modal from '../components/UI/Modal';
-import DataTable from '../components/UI/DataTable';
+
 import PaymentForm from '../components/Forms/PaymentForm';
 import jsPDF from 'jspdf';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
-// import { useToast } from '../components/UI/use-toast';
 import { calculateDistanceBasedFee } from '../lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import CustomButton from '@/components/ui/CustomButton';
+import DataTable from '@/components/ui/DataTable';
+import Modal from '@/components/ui/Modal';
 
 const Payments: React.FC = () => {
   const { payments, students, routes, branches, buses, paymentsLoading, searchPaymentsByReceipt } = useDatabase();

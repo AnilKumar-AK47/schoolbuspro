@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useDatabase } from '../../hooks/useDatabase';
 import { Branch } from '../../types';
-import CustomButton from '../UI/CustomButton';
+import CustomButton from '../ui/CustomButton';
 import { useToast } from '../../hooks/use-toast';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';

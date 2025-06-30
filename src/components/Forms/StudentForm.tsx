@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useDatabase } from '../../hooks/useDatabase';
 import {  Student } from '../../types';
-import CustomButton from '../UI/CustomButton';
+import CustomButton from '../ui/CustomButton';
 import { useToast } from '../../hooks/use-toast';
 import { calculateDistanceBasedFee } from '../../lib/utils';
 import { useAuthContext } from '../Auth/AuthContext';

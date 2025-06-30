@@ -1,13 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/UI/table";
-import {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
@@ -15,10 +7,11 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from "@/components/UI/pagination";
-import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+} from "@/components/ui/pagination";
+import { ArrowUpDown, ArrowUp, ArrowDown, Table } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import DownloadButton from './DownloadButton';
+import DownloadButton from '@/components/ui/DownloadButton';
+import { TableHeader, TableRow, TableHead, TableBody, TableCell } from '@/components/ui/table';
 
 interface Column<T> {
   key: keyof T | string;

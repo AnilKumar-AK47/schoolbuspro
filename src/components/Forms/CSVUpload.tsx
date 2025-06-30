@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { Upload, Download, AlertCircle, CheckCircle, X } from 'lucide-react';
-import CustomButton from '../UI/CustomButton';
+import CustomButton from '../ui/CustomButton';
 
 interface CSVUploadProps {
   onUpload: (data: unknown[]) => Promise<void>;

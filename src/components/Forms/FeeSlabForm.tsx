@@ -2,8 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { FeeSlab } from '../../types';
 import { useDatabase } from '../../hooks/useDatabase';
 import { useToast } from '../../hooks/use-toast';
-import { addFeeSlab, updateFeeSlab, deleteFeeSlab } from '../../services/feeSlabService';
-import CustomButton from '../UI/CustomButton';
+import CustomButton from '@/components/ui/CustomButton';
 
 interface FeeSlabFormProps {
   slab: FeeSlab | null;

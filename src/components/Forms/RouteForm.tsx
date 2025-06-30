@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useDatabase } from '../../hooks/useDatabase';
 import { Route } from '../../types';
-import CustomButton from '../UI/CustomButton';
+import CustomButton from '../ui/CustomButton';
 import { useToast } from '../../hooks/use-toast';
 import { useAuthContext } from '../Auth/AuthContext';
 import * as RadixSelect from '@radix-ui/react-select';

@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { X } from 'lucide-react';
-import CustomButton from './CustomButton';
+import CustomButton from '@/components/ui/CustomButton';
 
 interface ModalProps {
   isOpen: boolean;

@@ -5,13 +5,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, Edit, Trash2, Search, Upload } from 'lucide-react';
 import { useToast } from '../hooks/use-toast';
-import CustomButton from '../components/UI/CustomButton';
-import Modal from '../components/UI/Modal';
-import DataTable from '../components/UI/DataTable';
+import CustomButton from '../components/ui/CustomButton';
+import Modal from '../components/ui/Modal';
+import DataTable from '../components/ui/DataTable';
 import CSVUpload from '../components/Forms/CSVUpload';
 import { FeeSlab } from '../types';
 import { feeSlabsService } from '../services/database';
-import FeeSlabForm from '../components/Forms/FeeSlabForm';
+import FeeSlabForm from '@/components/Forms/FeeSlabForm';
+// import FeeSlabForm from '../components/Forms/FeeSlabForm';
 
 const FeeSlabs: React.FC = () => {
   const { toast } = useToast();

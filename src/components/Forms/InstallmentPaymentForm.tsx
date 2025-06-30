@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Student } from '../../types';
 import { calculateInstallments, InstallmentOption } from '../../services/paymentService';
 import { useDatabase } from '../../hooks/useDatabase';
-import CustomButton from '../UI/CustomButton';
+import CustomButton from '../ui/CustomButton';
 import { useToast } from '../../hooks/use-toast';
 import { Calendar, CreditCard, AlertCircle } from 'lucide-react';
 import * as RadixSelect from '@radix-ui/react-select';

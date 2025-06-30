@@ -2,15 +2,15 @@ import React, { useState, useMemo } from 'react';
 import { Plus, Edit, Trash2, Search, Building, Phone, Mail, Upload } from 'lucide-react';
 import { useDatabase } from '../hooks/useDatabase';
 import { Branch } from '../types';
-import CustomButton from '../components/UI/CustomButton';
-import Modal from '../components/UI/Modal';
-import DataTable from '../components/UI/DataTable';
+import CustomButton from '../components/ui/CustomButton';
+import DataTable from '../components/ui/DataTable';
 import BranchForm from '../components/Forms/BranchForm';
 import CSVUpload from '../components/Forms/CSVUpload';
 import { useToast } from '../hooks/use-toast';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 import { branchesService } from '../services/database';
+import Modal from '@/components/ui/Modal';
 
 type CSVBranchData = {
   name: string;
