@@ -4,8 +4,9 @@ import { useDatabase } from '../hooks/useDatabase';
 import { useAuthContext } from '../components/Auth/AuthContext';
 import { calculateDistanceBasedFee } from '../lib/utils';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../components/UI/tabs";
-import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "../components/UI/select";
+// import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "../components/UI/select";
 import { Link } from 'react-router-dom';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@radix-ui/react-select';
 
 const Dashboard: React.FC = () => {
   const { students, routes, buses, payments, branches, studentsLoading, paymentsLoading } = useDatabase();
