@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from "@tanstack/react-query";
 import { AuthProvider } from './components/Auth/AuthContext';
 import { AppProvider } from './context/AppContext';
 import ProtectedRoute from './components/Auth/ProtectedRoute';
@@ -19,7 +19,31 @@ import Reports from './pages/Reports';
 import NotFound from './pages/NotFound';
 import FeeSlabs from './pages/FeeSlabs';
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onError: (error) => {
+      console.error('React Query error:', error);
+    },
+  }),
+  mutationCache: new MutationCache({
+    onError: (error) => {
+      console.error('React Query mutation error:', error);
+    },
+  }),
+  defaultOptions: {
+    queries: {
+      retry: 3,
+      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+      staleTime: 5 * 60 * 1000, // 5 minutes
+      gcTime: 10 * 60 * 1000, // 10 minutes
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: true,
+    },
+    mutations: {
+      retry: 1,
+    },
+  },
+});
 
 const App = () => (
   <QueryClientProvider client={queryClient}>

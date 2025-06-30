@@ -7,8 +7,61 @@ import { Link } from 'react-router-dom';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@radix-ui/react-select';
 
 const Dashboard: React.FC = () => {
-  const { students, routes, buses, payments, branches, studentsLoading, paymentsLoading } = useDatabase();
+  const { 
+    students, 
+    routes, 
+    buses, 
+    payments, 
+    branches, 
+    studentsLoading, 
+    paymentsLoading,
+    routesLoading,
+    busesLoading,
+    branchesLoading,
+    studentsError,
+    routesError,
+    busesError,
+    paymentsError,
+    branchesError
+  } = useDatabase();
   const { profile } = useAuthContext();
+
+  // Move useState before conditional return
+  const [revenueView, setRevenueView] = React.useState<'monthly' | 'yearly'>('monthly');
+
+  // Log errors for debugging
+  React.useEffect(() => {
+    if (studentsError) console.error('Students query error:', studentsError);
+    if (routesError) console.error('Routes query error:', routesError);
+    if (busesError) console.error('Buses query error:', busesError);
+    if (paymentsError) console.error('Payments query error:', paymentsError);
+    if (branchesError) console.error('Branches query error:', branchesError);
+  }, [studentsError, routesError, busesError, paymentsError, branchesError]);
+
+  // Show error state if any query failed
+  if (studentsError || routesError || busesError || paymentsError || branchesError) {
+    return (
+      <div className="space-y-6">
+        <div className="bg-red-50 border border-red-200 rounded-xl p-6">
+          <h2 className="text-lg font-semibold text-red-800 mb-2">Data Loading Error</h2>
+          <p className="text-red-600 mb-4">There was an error loading the dashboard data. Please check the console for details.</p>
+          <div className="space-y-2 text-sm text-red-600">
+            {studentsError && <p>• Students: {studentsError.message}</p>}
+            {routesError && <p>• Routes: {routesError.message}</p>}
+            {busesError && <p>• Buses: {busesError.message}</p>}
+            {paymentsError && <p>• Payments: {paymentsError.message}</p>}
+            {branchesError && <p>• Branches: {branchesError.message}</p>}
+          </div>
+          <button 
+            onClick={() => window.location.reload()} 
+            className="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // Calculate dashboard stats from real data
   const totalStudents = students.filter(student => student.status === 'active').length;
@@ -32,8 +85,6 @@ const Dashboard: React.FC = () => {
       return paymentDate.getFullYear() === currentYear && payment.status === 'completed';
     })
     .reduce((sum, payment) => sum + payment.amount, 0);
-
-  const [revenueView, setRevenueView] = React.useState<'monthly' | 'yearly'>('monthly');
 
   const StatCard: React.FC<{
     title: string;
@@ -93,6 +144,19 @@ const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Debug Section - Remove after fixing */}
+      <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
+        <h3 className="text-sm font-semibold text-yellow-800 mb-2">Debug Info</h3>
+        <div className="text-xs text-yellow-700 space-y-1">
+          <p>Profile: {profile ? `${profile.fullName} (${profile.role})` : 'Not loaded'}</p>
+          <p>Students: {students.length} (Loading: {studentsLoading ? 'Yes' : 'No'})</p>
+          <p>Routes: {routes.length} (Loading: {routesLoading ? 'Yes' : 'No'})</p>
+          <p>Buses: {buses.length} (Loading: {busesLoading ? 'Yes' : 'No'})</p>
+          <p>Payments: {payments.length} (Loading: {paymentsLoading ? 'Yes' : 'No'})</p>
+          <p>Branches: {branches.length} (Loading: {branchesLoading ? 'Yes' : 'No'})</p>
+        </div>
+      </div>
+
       {/* Welcome Header */}
       <div className="bg-gradient-to-r from-primary-500 to-purple-600 rounded-xl p-6 text-white">
         <h1 className="text-2xl font-bold">Welcome back, {profile?.fullName || 'User'}!</h1>
