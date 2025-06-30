@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Download, FileText, Users, DollarSign, Calendar, Filter } from 'lucide-react';
 import { useDatabase } from '../hooks/useDatabase';
 import CustomButton from '../components/ui/CustomButton';
-import DataTable from '../components/UI/DataTable';
+import DataTable from '../components/ui/DataTable';
 import { calculateDistanceBasedFee } from '../lib/utils';
 import { Student } from '../types';
 
