@@ -1,7 +1,7 @@
 import React from 'react';
 import { useDatabase } from '../hooks/useDatabase';
 import { FeeSlab, Student } from '../types';
-import DataTable from './UI/DataTable';
+import DataTable from './ui/DataTable';
 import { calculateDistanceBasedFee } from '@/lib/utils';
 
 interface StudentTransactionsProps {
