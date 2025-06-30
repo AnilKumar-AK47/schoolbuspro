@@ -20,9 +20,11 @@ const Reports: React.FC = () => {
   const { students, routes, payments } = useDatabase();
   
   const [reportType, setReportType] = useState<'students' | 'payments' | 'financial' | 'monthly-plans'>('students');
+  const today = new Date();
+  const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   const [dateRange, setDateRange] = useState({
-    from: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0],
-    to: new Date().toISOString().split('T')[0]
+    from: firstDayOfMonth.toISOString().split('T')[0],
+    to: today.toISOString().split('T')[0]
   });
 
   const studentReport = useMemo(() => {
@@ -55,11 +57,14 @@ const Reports: React.FC = () => {
     const filteredPayments = payments.filter(payment => {
       const paymentDate = new Date(payment.paymentDate);
       const fromDate = new Date(dateRange.from);
+      // Set toDate to end of the day to include all of today
       const toDate = new Date(dateRange.to);
+      toDate.setHours(23, 59, 59, 999);
       return paymentDate >= fromDate && paymentDate <= toDate;
     });
 
     return filteredPayments.map(payment => ({
+      receiptNumber: payment.receiptNumber,
       transactionId: payment.transactionId,
       studentName: payment.studentName,
       amount: payment.amount,
