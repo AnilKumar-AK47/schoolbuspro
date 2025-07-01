@@ -4,7 +4,7 @@ import { useDatabase } from '../hooks/useDatabase';
 import { useAuthContext } from '../components/Auth/AuthContext';
 import { calculateDistanceBasedFee } from '../lib/utils';
 import { Link } from 'react-router-dom';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@radix-ui/react-select';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../components/ui/select';
 
 const Dashboard: React.FC = () => {
   const { 
@@ -22,7 +22,7 @@ const Dashboard: React.FC = () => {
   const { profile } = useAuthContext();
 
   // Move useState before conditional return
-  const [revenueView, setRevenueView] = React.useState<'monthly' | 'yearly'>('monthly');
+  const [revenueView, setRevenueView] = React.useState<'monthly' | 'yearly'>('yearly');
 
 
   // Calculate dashboard stats from real data

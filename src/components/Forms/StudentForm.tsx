@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useDatabase } from '../../hooks/useDatabase';
-import {  Student } from '../../types';
+import { Student } from '../../types';
 import CustomButton from '../ui/CustomButton';
 import { useToast } from '../../hooks/use-toast';
 import { calculateDistanceBasedFee } from '../../lib/utils';
@@ -11,7 +11,6 @@ import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 interface StudentFormProps {
   student?: Student | null;
   onClose: () => void;
-  // feeSlabs: FeeSlab[]; // ✅ Add this
 }
 
 const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
@@ -70,19 +69,6 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
     }
   }, [student, profile]);
 
-  // const getAnnualFee = (routeId: string, distanceFromEndpoint?: number) => {
-  //   const route = routes.find(r => r.id === routeId);
-  //   if (!route) return 0;
-
-  //   // Calculate distance-based fee
-  //   if (distanceFromEndpoint && distanceFromEndpoint > 0) {
-  //     const annualFee = calculateDistanceBasedFee(distanceFromEndpoint);
-  //     return annualFee;
-  //   }
-
-  //   // If no distance is provided, return 0
-  //   return 0;
-  // };
   const getSelectedFeeSlab = () => {
     if (formData.feeSlabId) {
       return feeSlabs.find(fs => fs.id === formData.feeSlabId);
@@ -105,12 +91,41 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
 
     return 0;
   };
-  const getAvailableBuses = () => {
-    if (!formData.assignedRouteId) return [];
-    return buses.filter(bus =>
-      bus.assignedRoutes.includes(formData.assignedRouteId) && bus.status === 'active'
-    );
-  };
+  const [formReady, setFormReady] = useState(false);
+  useEffect(() => {
+    if (student) {
+      setFormData({
+        fullName: student.fullName,
+        studentId: student.studentId,
+        class: student.class,
+        email: student.email,
+        phone: student.phone,
+        address: student.address,
+        pickupLocation: student.pickupLocation || '',
+        feeSlabId: student.feeSlabId || '',
+        distanceFromEndpoint: student.distanceFromEndpoint || 0,
+        academicYear: student.academicYear || '2025-2026',
+        emergencyContactName: student.emergencyContact.name,
+        emergencyContactPhone: student.emergencyContact.phone,
+        emergencyContactRelationship: student.emergencyContact.relationship,
+        assignedRouteId: student.assignedRouteId || '',
+        assignedBusId: student.assignedBusId || '',
+        branchId: student.branchId || '',
+        status: student.status,
+      });
+
+      setFormReady(true); // ✅ once full form is ready
+    } else {
+      if (profile?.role === 'branch_manager' && profile.branchId) {
+        setFormData(prev => ({
+          ...prev,
+          branchId: profile.branchId
+        }));
+      }
+
+      setFormReady(true);
+    }
+  }, [student, profile]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,8 +212,27 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
       [name]: value
     }));
   };
+  const availableBuses = useMemo(() => {
+    if (!formData.assignedRouteId) return [];
 
-  const availableBuses = getAvailableBuses();
+    const normalizedRouteId = formData.assignedRouteId.trim().toLowerCase();
+
+    // Filter buses assigned to the selected route and active
+    let filtered = buses.filter(
+      (bus) =>
+        Array.isArray(bus.assignedRoutes) &&
+        bus.assignedRoutes.map((id) => id.trim().toLowerCase()).includes(normalizedRouteId) &&
+        bus.status === 'active'
+    );
+
+    // Ensure selected bus is shown even if inactive (important for edit)
+    const assignedBus = buses.find((bus) => bus.id === formData.assignedBusId);
+    if (assignedBus && !filtered.some((bus) => bus.id === assignedBus.id)) {
+      filtered = [...filtered, assignedBus];
+    }
+
+    return filtered;
+  }, [buses, formData.assignedRouteId, formData.assignedBusId]);  // const availableBuses = getAvailableBuses();
   const selectedFeeSlab = getSelectedFeeSlab();
 
 
@@ -671,7 +705,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
                         className="px-4 py-2 cursor-pointer w-full hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
                       >
                         <RadixSelect.ItemText>
-                         {route.startPoint}-{route.endPoint} ({route.name})
+                          {route.startPoint}-{route.endPoint} ({route.name})
                         </RadixSelect.ItemText>
                         <RadixSelect.ItemIndicator className="ml-auto">
                           <CheckIcon />
@@ -685,28 +719,70 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
           </div>
 
           <div>
-            <label htmlFor="assignedBusId" className="block text-sm font-medium text-claude-700 mb-1">
+            <label
+              htmlFor="assignedBusId"
+              className="block text-sm font-medium text-claude-700 mb-1"
+            >
               Assigned Bus
             </label>
-            <select
-              id="assignedBusId"
-              name="assignedBusId"
-              className="input-field"
-              value={formData.assignedBusId}
-              onChange={handleChange}
-              disabled={!formData.assignedRouteId}
-            >
-              <option value="">No bus assigned</option>
-              {availableBuses.map((bus) => (
-                <option key={bus.id} value={bus.id}>
-                  {bus.busId} - {bus.driverName} (Capacity: {bus.capacity})
-                </option>
-              ))}
-            </select>
-            {!formData.assignedRouteId && (
-              <p className="text-xs text-gray-500 mt-1">
-                Please select a route first to see available buses
-              </p>
+            {formReady && (
+              <RadixSelect.Root
+                value={formData.assignedBusId}
+                onValueChange={(value) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    assignedBusId: value,
+                  }))
+                }
+              >
+                <RadixSelect.Trigger
+                  className="input-field flex items-center justify-between w-full overflow-hidden whitespace-nowrap text-ellipsis"
+                  id="assignedBusId"
+                  aria-label="Assigned Bus"
+                >
+                  <RadixSelect.Value
+                    placeholder="No bus assigned"
+                    className="w-0 min-w-0 flex-1"
+                  />
+                  <RadixSelect.Icon>
+                    <ChevronDownIcon />
+                  </RadixSelect.Icon>
+                </RadixSelect.Trigger>
+
+                <RadixSelect.Portal>
+                  <RadixSelect.Content
+                    className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto min-w-[250px] w-[280px] border border-gray-200"
+                    position="popper"
+                  >
+                    <RadixSelect.Viewport>
+                      {availableBuses.length > 0 ? (
+                        availableBuses.map((bus) => (
+                          <RadixSelect.Item
+                            key={bus.id}
+                            value={bus.id}
+                            className="px-4 py-2 text-sm cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                          >
+                            <RadixSelect.ItemText className="truncate">
+                              {bus.busId} - {bus.driverName} (Capacity: {bus.capacity})
+                            </RadixSelect.ItemText>
+                            <RadixSelect.ItemIndicator className="ml-auto">
+                              <CheckIcon/>
+                            </RadixSelect.ItemIndicator>
+                          </RadixSelect.Item>
+                        ))
+                      ) : (
+                        <RadixSelect.Item
+                          disabled
+                          value='assignedBusId'
+                          className="px-4 py-2 text-sm text-gray-400 cursor-not-allowed"
+                        >
+                          No buses available
+                        </RadixSelect.Item>
+                      )}
+                    </RadixSelect.Viewport>
+                  </RadixSelect.Content>
+                </RadixSelect.Portal>
+              </RadixSelect.Root>
             )}
           </div>
 
@@ -769,8 +845,8 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         {formData.assignedRouteId && (
           <div className="mt-4 p-4 bg-blue-50 rounded-lg">
             <p className="text-sm text-blue-700">
-              <strong>Pick Up Point:</strong>  {formData.pickupLocation} 
-              
+              <strong>Pick Up Point:</strong>  {formData.pickupLocation}
+
             </p>
             {formData.assignedBusId && (
               <p className="text-sm text-blue-700 mt-1">
