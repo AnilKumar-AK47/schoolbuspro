@@ -208,13 +208,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
     };
 
-    if (isAuthenticated) {
+    if (isAuthenticated && profile) {
       loadData();
-    } else {
+    } else if (!isAuthenticated) {
       dispatch({ type: 'LOAD_DATA', payload: { students: [], routes: [], buses: [], payments: [], branches: [] } });
       dispatch({ type: 'SET_LOADING', payload: false });
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, profile]);
 
   const getDashboardStats = (): DashboardStats => {
     const totalStudents = state.students.length;

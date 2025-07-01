@@ -40,9 +40,14 @@ export const useAuth = () => {
               if (error) {
                 console.error('Error fetching profile:', error);
               } else {
+                const newProfile = toCamelCase(profileData) as UserProfile;
                 // Only update profile if the data has actually changed
-                if (JSON.stringify(toCamelCase(profileData)) !== JSON.stringify(profile)) {
-                  setProfile(toCamelCase(profileData) as UserProfile);
+                if (!profile || 
+                    profile.id !== newProfile.id ||
+                    profile.fullName !== newProfile.fullName ||
+                    profile.role !== newProfile.role ||
+                    profile.branchId !== newProfile.branchId) {
+                  setProfile(newProfile);
                 }
               }
             } catch (error) {
