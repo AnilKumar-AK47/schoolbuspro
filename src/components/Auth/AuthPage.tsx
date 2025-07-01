@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthContext } from './AuthContext';
 import { Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
-import CreateDummyUsers from '@/components/Admin/CreateDummyUsers';
 import { branchesService } from '@/services/database';
 import type { Branch } from '@/types';
 import * as RadixSelect from '@radix-ui/react-select';
@@ -19,8 +18,15 @@ const AuthPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadingBranches, setLoadingBranches] = useState(false);
-  const { signIn, signUp } = useAuthContext();
+  const { signIn, signUp, isAuthenticated, loading: authLoading } = useAuthContext();
   const navigate = useNavigate();
+
+  // Redirect authenticated users to dashboard
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      navigate('/', { replace: true });
+    }
+  }, [isAuthenticated, authLoading, navigate]);
 
   // Fetch branches for the dropdown
   useEffect(() => {
@@ -80,9 +86,6 @@ const AuthPage = () => {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 px-4">
       <div className="max-w-md w-full space-y-8">
-        {/* Development helper for creating dummy users */}
-        <CreateDummyUsers />
-        
         <div className="bg-white rounded-xl shadow-lg p-8">
           <div className="text-center">
             <div className="mx-auto h-12 w-12 bg-blue-600 rounded-full flex items-center justify-center">
