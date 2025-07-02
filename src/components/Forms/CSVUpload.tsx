@@ -59,7 +59,6 @@ const CSVUpload: React.FC<CSVUploadProps> = ({
           phone: '9876543210',
           address: '123 Main St, City',
           pickupLocation: 'Bus Stop 1',
-          distanceFromEndpoint: '5.5',
           emergencyContactName: 'Jane Doe',
           emergencyContactPhone: '9876543211',
           emergencyContactRelationship: 'Mother',
@@ -208,7 +207,7 @@ const CSVUpload: React.FC<CSVUploadProps> = ({
   const getRequiredFields = (entityType: string): string[] => {
     switch (entityType) {
       case 'students':
-        return ['fullName', 'studentId', 'class', 'academicYear', 'email', 'phone'];
+        return ['fullName', 'studentId', 'class', 'academicYear', 'phone'];
       case 'routes':
         return ['name', 'routeId', 'startPoint', 'endPoint'];
       case 'buses':
@@ -226,19 +225,23 @@ const CSVUpload: React.FC<CSVUploadProps> = ({
     const student = row as Record<string, unknown>;
     
     // Validate class
-    if (student.class && !['junior inter', 'senior inter'].includes(student.class as string)) {
-      errors.push(`Row ${rowNum}: class must be 'junior inter' or 'senior inter'`);
+    if (student.class && ![
+      'class 1', 'class 2', 'class 3', 'class 4', 'class 5',
+      'class 6', 'class 7', 'class 8', 'class 9', 'class 10',
+      'junior inter', 'senior inter'
+    ].includes(student.class as string)) {
+      errors.push(`Row ${rowNum}: class must be one of class 1-10, junior inter, or senior inter`);
     }
     
     // Validate email format
-    if (student.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(student.email as string)) {
+    if (student.email && String(student.email).trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(student.email))) {
       errors.push(`Row ${rowNum}: invalid email format`);
     }
     
-    // Validate distance
-    if (student.distanceFromEndpoint && isNaN(parseFloat(student.distanceFromEndpoint as string))) {
-      errors.push(`Row ${rowNum}: distanceFromEndpoint must be a number`);
-    }
+    // // Validate distance
+    // if (student.distanceFromEndpoint && String(student.distanceFromEndpoint) !== '' && isNaN(parseFloat(String(student.distanceFromEndpoint)))) {
+    //   errors.push(`Row ${rowNum}: distanceFromEndpoint must be a number`);
+    // }
     
     // Validate annual fee
     if (student.annualFee && isNaN(parseFloat(student.annualFee as string))) {
