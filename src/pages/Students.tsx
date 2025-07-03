@@ -213,7 +213,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
         const student: Omit<Student, 'id' | 'createdAt' | 'updatedAt'> = {
           fullName: studentData.fullName as string,
           studentId: studentData.studentId as string,
-          class: (studentData.class as string).toLowerCase() as 'junior inter' | 'senior inter',
+          class: studentData.class as Student['class'],
           academicYear: studentData.academicYear as string,
           email: studentData.email as string,
           phone: studentData.phone as string,
@@ -276,7 +276,6 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     'phone',
     'address',
     'pickupLocation',
-    'distanceFromEndpoint',
     'emergencyContactName',
     'emergencyContactPhone',
     'emergencyContactRelationship',
@@ -651,9 +650,15 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
       className: 'w-[90px]',
       render: (value: string) => (
         <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
-          value === 'junior inter' ? 'bg-purple-100 text-purple-800' : 'bg-indigo-100 text-indigo-800'
+          value === 'junior inter' ? 'bg-purple-100 text-purple-800'
+          : value === 'senior inter' ? 'bg-indigo-100 text-indigo-800'
+          : 'bg-blue-100 text-blue-800'
         }`}>
-          {value === 'junior inter' ? 'Jr. Inter' : 'Sr. Inter'}
+          {value === 'junior inter'
+            ? 'Jr. Inter'
+            : value === 'senior inter'
+            ? 'Sr. Inter'
+            : value.charAt(0).toUpperCase() + value.slice(1)}
         </span>
       )
     },
@@ -673,7 +678,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
       header: 'Email',
       className: 'w-[200px]',
       render: (value: string) => (
-        <span className="text-gray-600 whitespace-nowrap">{value}</span>
+        <span className="text-gray-600 whitespace-nowrap">{value ? value : 'N/A'}</span>
       )
     },
     {
@@ -771,7 +776,6 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
       className: 'w-[120px]',
       render: (_: number, student: Student) => {
         let annualFee = student.annualFee;
-        
         // Priority: feeSlabId > distanceFromEndpoint > default value
         if (student.feeSlabId) {
           const feeSlab = feeSlabs.find(fs => fs.id === student.feeSlabId);
@@ -781,11 +785,10 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
         } else if (student.distanceFromEndpoint && student.distanceFromEndpoint > 0) {
           annualFee = calculateDistanceBasedFee(student.distanceFromEndpoint);
         }
-        
         const pending = Math.max(student.annualFee - student.totalPaid, 0);
         return (
           <span className={`font-medium ${pending > 0 ? 'text-red-600' : 'text-green-600'}`}>
-            ₹{Math.round(pending).toLocaleString()}
+            {pending === 0 ? 'Paid' : `₹${Math.round(pending).toLocaleString()}`}
           </span>
         );
       }

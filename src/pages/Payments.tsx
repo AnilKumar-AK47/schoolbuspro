@@ -188,7 +188,11 @@ const Payments: React.FC = () => {
         ? calculateDistanceBasedFee(student.distanceFromEndpoint)
         : student.annualFee;
       const amountPaid = payment.amount;
-      const pendingAmount = Math.max(annualFee - amountPaid, 0);
+      // Calculate total paid by summing all completed payments for this student
+      const totalPaid = payments
+        .filter(p => p.studentId === student.id && p.status === 'completed')
+        .reduce((sum, p) => sum + p.amount, 0);
+      const pendingAmount = Math.max(annualFee - totalPaid, 0);
       const amountInWords = numberToWords(Math.floor(amountPaid)) + ' Rupees Only';
       
       // Get route and bus info
@@ -320,38 +324,34 @@ const Payments: React.FC = () => {
       doc.setFont('helvetica', 'bold');
       doc.text('FEE DETAILS', 15, y);
       y += 5;
-      
       // Fee table
       const feeTableCols = ['Description', 'Amount (Rs)'];
       const feeTableRows = [
-        ['Payment Amount', amountPaid.toLocaleString('en-IN')]
+        ['Current Payment Amount', amountPaid.toLocaleString('en-IN')],
+        ['Total Paid', totalPaid.toLocaleString('en-IN')],
+        ['Pending Fee', pendingAmount.toLocaleString('en-IN')],
+        ['Annual Fee', annualFee.toLocaleString('en-IN')],
       ];
-      
       // Draw fee table header
       doc.setFillColor(240, 240, 240);
       doc.rect(startX, y, 180, 8, 'F');
       doc.rect(startX, y, 180, 8);
       doc.line(startX + 120, y, startX + 120, y + 8);
-      
       doc.setFont('helvetica', 'bold');
       doc.text(feeTableCols[0], startX + 40, y + 6);
       doc.text(feeTableCols[1], startX + 140, y + 6, { align: 'center' });
-      
       y += 8;
-      
       // Draw fee table rows
       doc.setFont('helvetica', 'normal');
       feeTableRows.forEach((row, index) => {
         doc.rect(startX, y, 180, 8);
         doc.line(startX + 120, y, startX + 120, y + 8);
-        
         doc.text(row[0], startX + 2, y + 6);
         doc.setFont('helvetica', 'bold');
         doc.text(row[1], startX + 178, y + 6, { align: 'right' });
         doc.setFont('helvetica', 'normal');
-        
+        // Highlight current payment row
         if (index === 0) {
-          // Highlight payment amount row
           doc.setFillColor(220, 255, 220);
           doc.rect(startX, y, 180, 8, 'F');
           doc.rect(startX, y, 180, 8);
@@ -361,7 +361,6 @@ const Payments: React.FC = () => {
           doc.text(row[1], startX + 178, y + 6, { align: 'right' });
           doc.setFont('helvetica', 'normal');
         }
-        
         y += 8;
       });
       

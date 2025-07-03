@@ -81,7 +81,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
         amount: formData.amount,
         paymentDate: new Date().toISOString(),
         paymentMethod: formData.paymentMethod,
-        routeId: selectedStudent.assignedRouteId || '',
+        routeId: selectedStudent.assignedRouteId ? selectedStudent.assignedRouteId : null,
         annualFee: getMonthlyFeeFromAnnual(annualFee),
         status: 'completed',
         description: formData.description || 'Payment recorded by admin',

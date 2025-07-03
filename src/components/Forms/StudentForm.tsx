@@ -21,7 +21,19 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
   const [formData, setFormData] = useState({
     fullName: '',
     studentId: '',
-    class: 'junior inter' as 'junior inter' | 'senior inter',
+    class: 'junior inter' as
+      | 'class 1'
+      | 'class 2'
+      | 'class 3'
+      | 'class 4'
+      | 'class 5'
+      | 'class 6'
+      | 'class 7'
+      | 'class 8'
+      | 'class 9'
+      | 'class 10'
+      | 'junior inter'
+      | 'senior inter',
     email: '',
     phone: '',
     address: '',
@@ -137,7 +149,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
 
       const studentData = {
         fullName: formData.fullName,
-        studentId: formData.studentId,
+        studentId: formData.studentId.trim() ? `STU${formData.studentId.replace(/^STU/i, '').trim()}` : '',
         class: formData.class,
         email: formData.email,
         phone: formData.phone,
@@ -195,12 +207,10 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         ...prev,
         [name]: name === 'distanceFromEndpoint' ? parseFloat(value) || 0 : value
       };
-
       // Clear bus assignment if route changes
       if (name === 'assignedRouteId') {
         newData.assignedBusId = '';
       }
-
       return newData;
     });
   };
@@ -265,7 +275,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
             name="studentId"
             required
             className="input-field"
-            value={formData.studentId}
+            value={formData.studentId.replace(/^STU/i, '')}
             onChange={handleChange}
             placeholder="Enter student ID"
           />
@@ -280,7 +290,19 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
             onValueChange={value =>
               setFormData(prev => ({
                 ...prev,
-                class: value as 'junior inter' | 'senior inter'
+                class: value as
+                  | 'class 1'
+                  | 'class 2'
+                  | 'class 3'
+                  | 'class 4'
+                  | 'class 5'
+                  | 'class 6'
+                  | 'class 7'
+                  | 'class 8'
+                  | 'class 9'
+                  | 'class 10'
+                  | 'junior inter'
+                  | 'senior inter'
               }))
             }
           >
@@ -301,6 +323,96 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
                 style={{ width: 'var(--radix-select-trigger-width)' }}
               >
                 <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="class 1"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Class 1</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="class 2"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Class 2</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="class 3"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Class 3</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="class 4"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Class 4</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="class 5"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Class 5</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="class 6"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Class 6</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="class 7"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Class 7</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="class 8"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Class 8</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="class 9"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Class 9</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="class 10"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Class 10</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
                   <RadixSelect.Item
                     value="junior inter"
                     className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
@@ -401,13 +513,12 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
 
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-claude-700 mb-1">
-            Email *
+            Email
           </label>
           <input
             type="email"
             id="email"
             name="email"
-            required
             className="input-field"
             value={formData.email}
             onChange={handleChange}
