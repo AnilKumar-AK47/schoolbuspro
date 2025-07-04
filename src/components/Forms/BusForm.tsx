@@ -219,53 +219,29 @@ const BusForm: React.FC<BusFormProps> = ({ bus, onClose }) => {
           )}
         </div>
         <div>
-          <label htmlFor="assignedRoute" className="block text-sm font-medium text-claude-700 mb-1">
-            Assigned Route
+          <label htmlFor="assignedRoutes" className="block text-sm font-medium text-claude-700 mb-1">
+            Assigned Routes
           </label>
-          <RadixSelect.Root
-            value={formData.assignedRoutes[0] || ''}
-            onValueChange={value =>
+          <Select
+            id="assignedRoutes"
+            name="assignedRoutes"
+            isMulti
+            options={routes.map(route => ({
+              value: route.id,
+              label: `${route.name} (${route.routeId})`
+            }))}
+            value={routes
+              .filter(route => formData.assignedRoutes.includes(route.id))
+              .map(route => ({ value: route.id, label: `${route.name} (${route.routeId})` }))}
+            onChange={selectedOptions =>
               setFormData(prev => ({
                 ...prev,
-                assignedRoutes: value ? [value] : []
+                assignedRoutes: selectedOptions ? selectedOptions.map(option => option.value) : []
               }))
             }
-          >
-            <RadixSelect.Trigger
-              className="input-field flex items-center justify-between"
-              id="assignedRoute"
-              aria-label="Assigned Route"
-            >
-              <RadixSelect.Value placeholder="Choose a route to assign..." />
-              <RadixSelect.Icon>
-                <ChevronDownIcon />
-              </RadixSelect.Icon>
-            </RadixSelect.Trigger>
-            <RadixSelect.Portal>
-              <RadixSelect.Content
-                className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
-                position="popper"
-                style={{ width: 'var(--radix-select-trigger-width)' }}
-              >
-                <RadixSelect.Viewport>
-                  {routes.map(route => (
-                    <RadixSelect.Item
-                      key={route.id}
-                      value={route.id}
-                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
-                    >
-                      <RadixSelect.ItemText>
-                        {route.name} ({route.routeId})
-                      </RadixSelect.ItemText>
-                      <RadixSelect.ItemIndicator className="ml-auto">
-                        <CheckIcon />
-                      </RadixSelect.ItemIndicator>
-                    </RadixSelect.Item>
-                  ))}
-                </RadixSelect.Viewport>
-              </RadixSelect.Content>
-            </RadixSelect.Portal>
-          </RadixSelect.Root>
+            classNamePrefix="react-select"
+            placeholder="Select one or more routes..."
+          />
         </div>
         <div>
           <label htmlFor="status" className="block text-sm font-medium text-claude-700 mb-1">

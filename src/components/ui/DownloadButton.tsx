@@ -19,13 +19,24 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
       return;
     }
 
-    // Get headers from first object if not provided
-    const csvHeaders = headers || Object.keys(data[0]);
-    
+    // Prefer name columns over id columns for export
+    let csvHeaders = headers || Object.keys(data[0]);
+    const preferredNames = [
+      { id: 'branchId', name: 'branchName' },
+      { id: 'assignedBusId', name: 'busName' },
+      { id: 'assignedRouteId', name: 'routeName' },
+      { id: 'feeSlabId', name: 'feeSlabName' },
+    ];
+    preferredNames.forEach(({ id, name }) => {
+      if (csvHeaders.includes(id) && csvHeaders.includes(name)) {
+        csvHeaders = csvHeaders.filter(h => h !== id); // remove id if name exists
+      }
+    });
+
     // Create CSV content
     const csvContent = [
       csvHeaders.join(','),
-      ...data.map(row => 
+      ...data.map(row =>
         csvHeaders.map(header => {
           const value = row[header];
           // Handle values that might contain commas or quotes

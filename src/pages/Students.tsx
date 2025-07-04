@@ -16,11 +16,14 @@ import jsPDF from 'jspdf';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 import { studentsService } from '../services/database';
+import { useApp } from '../context/AppContext';
 
 const Students: React.FC = () => {
   const { students, routes, buses, branches, deleteStudent, updateStudent, studentsLoading, createPayment, payments } = useDatabase();
   const { toast } = useToast();
   const { feeSlabs } = useDatabase(); // Add this
+  const { state } = useApp();
+  const { user } = state;
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
@@ -35,6 +38,7 @@ const Students: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [routeFilter, setRouteFilter] = useState<string>('all');
   const [busFilter, setBusFilter] = useState<string>('all');
+  const [branchFilter, setBranchFilter] = useState<string>('all');
 
   const filteredStudents = useMemo(() => {
     return students.filter(student => {
@@ -52,12 +56,16 @@ const Students: React.FC = () => {
                         (busFilter === 'unassigned' && !student.assignedBusId) ||
                         student.assignedBusId === busFilter;
       
+      const matchesBranch = branchFilter === 'all' || 
+                           (branchFilter === 'unassigned' && !student.branchId) ||
+                           student.branchId === branchFilter;
+      
       const matchesPendingBalance = statusFilter !== 'pending_payment' || 
                                    (student.pendingBalance > 0);
       
-      return matchesSearch && matchesStatus && matchesRoute && matchesBus && matchesPendingBalance;
+      return matchesSearch && matchesStatus && matchesRoute && matchesBus && matchesBranch && matchesPendingBalance;
     });
-  }, [students, searchTerm, statusFilter, routeFilter, busFilter]);
+  }, [students, searchTerm, statusFilter, routeFilter, busFilter, branchFilter]);
 
   const handleAddStudent = () => {
     setEditingStudent(null);
@@ -374,6 +382,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     }
     
     const branch = branchId ? branches.find(b => b.id === branchId) : undefined;
+
     
     // Receipt data
     const branchName = branch ? branch.name : '';
@@ -411,6 +420,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
         right: 'Bus No:', rightValue: bus ? bus.busId : ''
       });
     }
+
     
     // Only add pickup location row if it has value
     if (student.pickupLocation && student.pickupLocation.trim() !== '') {
@@ -608,6 +618,27 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     }
   };
 
+  // Map students for export and table: add branchName
+  const exportStudents = filteredStudents.map(student => {
+    const branch = student.branchId ? branches.find(b => b.id === student.branchId) : null;
+    const feeSlab = feeSlabs.find(fs => fs.id === student.feeSlabId);
+    const feeSlabName = feeSlab ? feeSlab.minDistance + '-' + feeSlab.maxDistance + ' km' : 'Not Assigned';
+    const route = student.assignedRouteId ? routes.find(r => r.id === student.assignedRouteId) : null;
+    const bus = student.assignedBusId ? buses.find(b => b.id === student.assignedBusId) : null;
+    return {
+      ...student,
+      branchName: branch ? branch.name : 'Not Assigned',
+      feeSlabName: feeSlabName,
+      busName: bus ? `${bus.busId} - ${bus.driverName}` : 'Not Assigned',
+      routeName: route ? route.name : 'Not Assigned',
+      emergencyContactName: student.emergencyContact?.name || '',
+      emergencyContactPhone: student.emergencyContact?.phone || '',
+      emergencyContactRelationship: student.emergencyContact?.relationship || '',
+    };
+  });
+      console.log(exportStudents);
+
+
   const columns = [
     {
       key: 'studentId',
@@ -628,20 +659,17 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
       )
     },
     {
-      key: 'branchId',
+      key: 'branchName',
       header: 'Branch',
       sortable: true,
       className: 'w-[120px]',
-      render: (value: string | null | undefined) => {
-        const branch = value ? branches.find(b => b.id === value) : null;
-        return (
-          <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
-            branch ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-600'
-          }`}>
-            {branch ? branch.name : 'Not Assigned'}
-          </span>
-        );
-      }
+      render: (value: string) => (
+        <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+          value !== 'Not Assigned' ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-600'
+        }`}>
+          {value}
+        </span>
+      )
     },
     {
       key: 'class',
@@ -690,14 +718,14 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
       )
     },
     {
-      key: 'assignedRouteId',
+      key: 'routeName',
       header: 'Route',
       className: 'w-[120px]',
       render: (value: string | null) => (
         <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
-          value ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600'
+          value && value !== 'Not Assigned' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600'
         }`}>
-          {getRouteName(value)}
+          {value || 'Not Assigned'}
         </span>
       )
     },
@@ -713,31 +741,25 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     },
     
     {
-      key: 'feeSlabId',
+      key: 'feeSlabName',
       header: 'Fee Slab',
       sortable: true,
       className: 'w-[120px]',
-      render: (value: string | null, student: Student) => {
-        const feeSlab = value ? feeSlabs.find(fs => fs.id === value) : null;
-        return (
-          <span className="text-gray-700 font-medium whitespace-nowrap">
-            {feeSlab 
-              ? `${feeSlab.minDistance}-${feeSlab.maxDistance} km` 
-              : 'Not assigned'
-            }
-          </span>
-        );
-      }
+      render: (value: string | null) => (
+        <span className="text-gray-700 font-medium whitespace-nowrap">
+          {value || 'Not Assigned'}
+        </span>
+      )
     },
     {
-      key: 'assignedBusId',
+      key: 'busName',
       header: 'Bus',
       className: 'w-[150px]',
       render: (value: string | null) => (
         <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
-          value ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
+          value && value !== 'Not Assigned' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'
         }`}>
-          {getBusInfo(value)}
+          {value || 'Not Assigned'}
         </span>
       )
     },
@@ -887,7 +909,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
       </div>
 
       <div className="bg-white rounded-lg border border-gray-200 p-4">
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <div className={`grid grid-cols-1 md:grid-cols-${user?.role === 'admin' ? '6' : '5'} gap-4`}>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
@@ -1070,6 +1092,63 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
             </RadixSelect.Portal>
           </RadixSelect.Root>
 
+          {user?.role === 'admin' && (
+            <RadixSelect.Root
+              value={branchFilter}
+              onValueChange={value => setBranchFilter(value)}
+            >
+              <RadixSelect.Trigger
+                className="input-field flex items-center justify-between"
+                aria-label="Branch Filter"
+              >
+                <RadixSelect.Value placeholder="All Branches" />
+                <RadixSelect.Icon>
+                  <ChevronDownIcon />
+                </RadixSelect.Icon>
+              </RadixSelect.Trigger>
+              <RadixSelect.Portal>
+                <RadixSelect.Content
+                  className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                  position="popper"
+                  style={{ width: 'var(--radix-select-trigger-width)' }}
+                >
+                  <RadixSelect.Viewport>
+                    <RadixSelect.Item
+                      value="all"
+                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                    >
+                      <RadixSelect.ItemText>All Branches</RadixSelect.ItemText>
+                      <RadixSelect.ItemIndicator className="ml-auto">
+                        <CheckIcon />
+                      </RadixSelect.ItemIndicator>
+                    </RadixSelect.Item>
+                    <RadixSelect.Item
+                      value="unassigned"
+                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                    >
+                      <RadixSelect.ItemText>Unassigned</RadixSelect.ItemText>
+                      <RadixSelect.ItemIndicator className="ml-auto">
+                        <CheckIcon />
+                      </RadixSelect.ItemIndicator>
+                    </RadixSelect.Item>
+                    {branches.map(branch => (
+                      <RadixSelect.Item
+                        key={branch.id}
+                        value={branch.id}
+                        className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                      >
+                        <RadixSelect.ItemText>{branch.name}</RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator className="ml-auto">
+                          <CheckIcon />
+                        </RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                    ))}
+                  </RadixSelect.Viewport>
+                </RadixSelect.Content>
+              </RadixSelect.Portal>
+            </RadixSelect.Root>
+          )}
+
           <div className="flex items-center text-sm text-gray-600">
             <span className="font-medium mr-2">Total Students:</span>
             <span>{filteredStudents.length}</span>
@@ -1078,7 +1157,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
       </div>
 
       <DataTable
-        data={filteredStudents}
+        data={exportStudents}
         columns={columns}
         emptyMessage="No students found"
         downloadFilename="students"

@@ -209,7 +209,13 @@ const Reports: React.FC = () => {
         <span className="font-medium text-gray-900">{value}</span>
       )
     },
-    { key: 'email', header: 'Email' },
+    { 
+      key: 'email', 
+      header: 'Email',
+      render: (value: string) => (
+        <span className="text-gray-600">{value || 'N/A'}</span>
+      )
+    },
     { key: 'routeName', header: 'Route' },
     { 
       key: 'annualFee', 
