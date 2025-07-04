@@ -15,7 +15,7 @@ import { useAuthContext } from '../Auth/AuthContext';
 
 const Sidebar: React.FC = () => {
   const { state } = useApp();
-  const { user } = state;
+  const { user, branches } = state;
   const { loading: authLoading } = useAuthContext();
 
   const navigationItems = [
@@ -151,6 +151,11 @@ const Sidebar: React.FC = () => {
           <div className="ml-3">
             <p className="text-sm font-medium text-claude-900">{user?.fullName || 'Loading...'}</p>
             <p className="text-xs text-claude-500 capitalize">{user?.role || 'loading'}</p>
+            {user?.role === 'branch_manager' && user?.branchId && (
+              <p className="text-xs text-claude-500 mt-0.5">
+                {branches.find(b => b.id === user.branchId)?.name || 'No Branch'}
+              </p>
+            )}
           </div>
         </div>
       </div>

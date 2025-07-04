@@ -149,7 +149,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
 
       const studentData = {
         fullName: formData.fullName,
-        studentId: formData.studentId.trim() ? `STU${formData.studentId.replace(/^STU/i, '').trim()}` : '',
+        studentId: formData.studentId.trim(),
         class: formData.class,
         email: formData.email,
         phone: formData.phone,
@@ -275,7 +275,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
             name="studentId"
             required
             className="input-field"
-            value={formData.studentId.replace(/^STU/i, '')}
+            value={formData.studentId}
             onChange={handleChange}
             placeholder="Enter student ID"
           />
@@ -901,54 +901,66 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
             <label htmlFor="status" className="block text-sm font-medium text-claude-700 mb-1">
               Status
             </label>
-            <RadixSelect.Root
-              value={formData.status}
-              onValueChange={value =>
-                setFormData(prev => ({
-                  ...prev,
-                  status: value as 'active' | 'inactive'
-                }))
-              }
-            >
-              <RadixSelect.Trigger
-                className="input-field flex items-center justify-between"
-                id="status"
-                aria-label="Status"
+            {profile?.role === 'admin' ? (
+              <RadixSelect.Root
+                value={formData.status}
+                onValueChange={value =>
+                  setFormData(prev => ({
+                    ...prev,
+                    status: value as 'active' | 'inactive'
+                  }))
+                }
               >
-                <RadixSelect.Value placeholder="Select status" />
-                <RadixSelect.Icon>
-                  <ChevronDownIcon />
-                </RadixSelect.Icon>
-              </RadixSelect.Trigger>
-              <RadixSelect.Portal>
-                <RadixSelect.Content
-                  className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
-                  position="popper"
-                  style={{ width: 'var(--radix-select-trigger-width)' }}
+                <RadixSelect.Trigger
+                  className="input-field flex items-center justify-between"
+                  id="status"
+                  aria-label="Status"
                 >
-                  <RadixSelect.Viewport>
-                    <RadixSelect.Item
-                      value="active"
-                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
-                    >
-                      <RadixSelect.ItemText>Active</RadixSelect.ItemText>
-                      <RadixSelect.ItemIndicator className="ml-auto">
-                        <CheckIcon />
-                      </RadixSelect.ItemIndicator>
-                    </RadixSelect.Item>
-                    <RadixSelect.Item
-                      value="inactive"
-                      className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
-                    >
-                      <RadixSelect.ItemText>Inactive</RadixSelect.ItemText>
-                      <RadixSelect.ItemIndicator className="ml-auto">
-                        <CheckIcon />
-                      </RadixSelect.ItemIndicator>
-                    </RadixSelect.Item>
-                  </RadixSelect.Viewport>
-                </RadixSelect.Content>
-              </RadixSelect.Portal>
-            </RadixSelect.Root>
+                  <RadixSelect.Value placeholder="Select status" />
+                  <RadixSelect.Icon>
+                    <ChevronDownIcon />
+                  </RadixSelect.Icon>
+                </RadixSelect.Trigger>
+                <RadixSelect.Portal>
+                  <RadixSelect.Content
+                    className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto"
+                    position="popper"
+                    style={{ width: 'var(--radix-select-trigger-width)' }}
+                  >
+                    <RadixSelect.Viewport>
+                      <RadixSelect.Item
+                        value="active"
+                        className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                      >
+                        <RadixSelect.ItemText>Active</RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator className="ml-auto">
+                          <CheckIcon />
+                        </RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                      <RadixSelect.Item
+                        value="inactive"
+                        className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                      >
+                        <RadixSelect.ItemText>Inactive</RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator className="ml-auto">
+                          <CheckIcon />
+                        </RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                    </RadixSelect.Viewport>
+                  </RadixSelect.Content>
+                </RadixSelect.Portal>
+              </RadixSelect.Root>
+            ) : (
+              <input
+                type="text"
+                id="status"
+                name="status"
+                className="input-field bg-gray-100 cursor-not-allowed"
+                value={formData.status.charAt(0).toUpperCase() + formData.status.slice(1)}
+                readOnly
+                tabIndex={-1}
+              />
+            )}
           </div>
         </div>
 
