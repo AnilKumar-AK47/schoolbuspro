@@ -11,6 +11,7 @@ import { useToast } from '../hooks/use-toast';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 import { busesService } from '../services/database';
+import { useApp } from '../context/AppContext';
 
 interface CSVBusRow {
   busId: string;
@@ -28,6 +29,7 @@ interface CSVBusRow {
 const Buses: React.FC = () => {
   const { buses, branches, routes, deleteBus, updateBus } = useDatabase();
   const { toast } = useToast();
+  const { user } = useApp().state;
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
@@ -280,21 +282,25 @@ const Buses: React.FC = () => {
       header: 'Actions',
       render: (_: unknown, bus: Bus) => (
         <div className="flex space-x-2">
-          <CustomButton
-            variant="ghost"
-            size="sm"
-            onClick={() => handleEditBus(bus)}
-          >
-            <Edit className="h-4 w-4" />
-          </CustomButton>
-          <CustomButton
-            variant="ghost"
-            size="sm"
-            onClick={() => handleDeleteBus(bus.id)}
-            className="text-red-600 hover:text-red-700 hover:bg-red-50"
-          >
-            <Trash2 className="h-4 w-4" />
-          </CustomButton>
+          {user?.role !== 'admin' && (
+            <>
+              <CustomButton
+                variant="ghost"
+                size="sm"
+                onClick={() => handleEditBus(bus)}
+              >
+                <Edit className="h-4 w-4" />
+              </CustomButton>
+              <CustomButton
+                variant="ghost"
+                size="sm"
+                onClick={() => handleDeleteBus(bus.id)}
+                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+              >
+                <Trash2 className="h-4 w-4" />
+              </CustomButton>
+            </>
+          )}
         </div>
       )
     },
@@ -320,10 +326,12 @@ const Buses: React.FC = () => {
           >
             Clean Up Data
           </CustomButton>
-          <CustomButton onClick={handleAddBus}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Bus
-          </CustomButton>
+          {user?.role !== 'admin' && (
+            <CustomButton onClick={handleAddBus}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Bus
+            </CustomButton>
+          )}
         </div>
       </div>
 

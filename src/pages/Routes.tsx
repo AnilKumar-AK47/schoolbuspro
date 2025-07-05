@@ -10,10 +10,12 @@ import CSVUpload from '../components/Forms/CSVUpload';
 import { useToast } from '../hooks/use-toast';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
+import { useApp } from '../context/AppContext';
 
 const Routes: React.FC = () => {
   const { routes, deleteRoute, routesLoading, createRoute } = useDatabase();
   const { toast } = useToast();
+  const { user } = useApp().state;
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
@@ -172,21 +174,25 @@ const Routes: React.FC = () => {
       header: 'Actions',
       render: (_value: unknown, route: Route) => (
         <div className="flex space-x-2">
-          <CustomButton
-            variant="ghost"
-            size="sm"
-            onClick={() => handleEditRoute(route)}
-          >
-            <Edit className="h-4 w-4" />
-          </CustomButton>
-          <CustomButton
-            variant="ghost"
-            size="sm"
-            onClick={() => handleDeleteRoute(route.id)}
-            className="text-red-600 hover:text-red-700 hover:bg-red-50"
-          >
-            <Trash2 className="h-4 w-4" />
-          </CustomButton>
+          {user?.role !== 'admin' && (
+            <>
+              <CustomButton
+                variant="ghost"
+                size="sm"
+                onClick={() => handleEditRoute(route)}
+              >
+                <Edit className="h-4 w-4" />
+              </CustomButton>
+              <CustomButton
+                variant="ghost"
+                size="sm"
+                onClick={() => handleDeleteRoute(route.id)}
+                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+              >
+                <Trash2 className="h-4 w-4" />
+              </CustomButton>
+            </>
+          )}
         </div>
       )
     },
@@ -209,10 +215,12 @@ const Routes: React.FC = () => {
             <Upload className="h-4 w-4 mr-2" />
             Bulk Upload
           </CustomButton>
-          <CustomButton onClick={handleAddRoute}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Route
-          </CustomButton>
+          {user?.role !== 'admin' && (
+            <CustomButton onClick={handleAddRoute}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Route
+            </CustomButton>
+          )}
         </div>
       </div>
 

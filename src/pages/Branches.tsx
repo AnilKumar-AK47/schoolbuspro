@@ -11,6 +11,7 @@ import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 import { branchesService } from '../services/database';
 import Modal from '@/components/ui/Modal';
+import { useApp } from '../context/AppContext';
 
 type CSVBranchData = {
   name: string;
@@ -28,6 +29,7 @@ type CSVBranchData = {
 const Branches: React.FC = () => {
   const { branches, deleteBranch } = useDatabase();
   const { toast } = useToast();
+  const { user } = useApp().state;
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
@@ -204,21 +206,25 @@ const Branches: React.FC = () => {
       header: 'Actions',
       render: (_: unknown, branch: Branch) => (
         <div className="flex space-x-2">
-          <CustomButton
-            variant="ghost"
-            size="sm"
-            onClick={() => handleEditBranch(branch)}
-          >
-            <Edit className="h-4 w-4" />
-          </CustomButton>
-          <CustomButton
-            variant="ghost"
-            size="sm"
-            onClick={() => handleDeleteBranch(branch.id)}
-            className="text-red-600 hover:text-red-700 hover:bg-red-50"
-          >
-            <Trash2 className="h-4 w-4" />
-          </CustomButton>
+          {user?.role !== 'admin' && (
+            <>
+              <CustomButton
+                variant="ghost"
+                size="sm"
+                onClick={() => handleEditBranch(branch)}
+              >
+                <Edit className="h-4 w-4" />
+              </CustomButton>
+              <CustomButton
+                variant="ghost"
+                size="sm"
+                onClick={() => handleDeleteBranch(branch.id)}
+                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+              >
+                <Trash2 className="h-4 w-4" />
+              </CustomButton>
+            </>
+          )}
         </div>
       )
     },
@@ -237,10 +243,12 @@ const Branches: React.FC = () => {
             <Upload className="h-4 w-4 mr-2" />
             Bulk Upload
           </CustomButton>
-          <CustomButton onClick={handleAddBranch}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Branch
-          </CustomButton>
+          {user?.role !== 'admin' && (
+            <CustomButton onClick={handleAddBranch}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Branch
+            </CustomButton>
+          )}
         </div>
       </div>
 

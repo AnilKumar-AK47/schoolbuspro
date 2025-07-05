@@ -3,6 +3,7 @@ import { FeeSlab } from '../../types';
 import { useDatabase } from '../../hooks/useDatabase';
 import { useToast } from '../../hooks/use-toast';
 import CustomButton from '@/components/ui/CustomButton';
+import { useAuthContext } from '../Auth/AuthContext';
 
 interface FeeSlabFormProps {
   slab: FeeSlab | null;
@@ -13,7 +14,7 @@ interface FeeSlabFormProps {
 const FeeSlabForm: React.FC<FeeSlabFormProps> = ({ slab, onClose, onCancel }) => {
   const { createFeeSlab, updateFeeSlab } = useDatabase();
   const { toast } = useToast();
-
+  const { profile } = useAuthContext();
 
   const [formData, setFormData] = useState({
     min_distance: slab?.minDistance || 0,
@@ -30,22 +31,26 @@ const FeeSlabForm: React.FC<FeeSlabFormProps> = ({ slab, onClose, onCancel }) =>
         min_distance: slab.minDistance,
         max_distance: slab.maxDistance,
         annual_fee: slab.annualFee,
-
       });
     }
   }, [slab]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-
+    if (profile?.role === 'admin') {
+      toast({
+        title: 'Permission Denied',
+        description: 'Admins are not allowed to add or update fee slabs.',
+        variant: 'destructive',
+      });
+      return;
+    }
     setLoading(true);
     try {
       const slabData = {
         minDistance: formData.min_distance,
         maxDistance: formData.max_distance,
         annualFee: formData.annual_fee,
-
       };
 
       if (slab) {

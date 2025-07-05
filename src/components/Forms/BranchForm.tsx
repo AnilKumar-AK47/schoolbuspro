@@ -5,6 +5,7 @@ import CustomButton from '../ui/CustomButton';
 import { useToast } from '../../hooks/use-toast';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
+import { useAuthContext } from '../Auth/AuthContext';
 
 interface BranchFormProps {
   branch?: Branch | null;
@@ -14,6 +15,7 @@ interface BranchFormProps {
 const BranchForm: React.FC<BranchFormProps> = ({ branch, onClose }) => {
   const { createBranch, updateBranch } = useDatabase();
   const { toast } = useToast();
+  const { profile } = useAuthContext();
   
   const [formData, setFormData] = useState({
     name: '',
@@ -49,6 +51,14 @@ const BranchForm: React.FC<BranchFormProps> = ({ branch, onClose }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (profile?.role === 'admin') {
+      toast({
+        title: 'Permission Denied',
+        description: 'Admins are not allowed to add or update branches.',
+        variant: 'destructive',
+      });
+      return;
+    }
     setLoading(true);
 
     try {

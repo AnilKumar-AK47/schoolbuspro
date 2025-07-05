@@ -92,7 +92,7 @@ export interface User {
   id: string;
   fullName: string;
   email: string;
-  role: 'admin' | 'branch_manager' | 'parent_student';
+  role: 'super_admin' | 'admin' | 'branch_manager' | 'parent_student';
   phone?: string;
   branchId?: string | null;
   createdAt: string;

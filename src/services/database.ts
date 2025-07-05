@@ -275,7 +275,7 @@ export const branchesService = {
     
     let query = supabase.from('branches').select('*');
     
-    // Branch managers can only see their own branch, admins see all
+    // Branch managers can only see their own branch, super_admin and admin see all
     if (userInfo?.profile?.role === 'branch_manager' && userInfo?.profile?.branch_id) {
       query = query.eq('id', userInfo.profile.branch_id);
     }
@@ -408,6 +408,10 @@ export const feeSlabsService = {
   },
 
   async create(slab: Omit<FeeSlab, 'id'>): Promise<FeeSlab> {
+    const userInfo = await getCurrentUser();
+    if (userInfo?.profile?.role === 'admin') {
+      throw new Error('Admins are not allowed to add fee slabs.');
+    }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const snakeData = toSnakeCaseTyped(slab) as any;
     const { data, error } = await supabase
@@ -420,6 +424,10 @@ export const feeSlabsService = {
   },
 
   async update(id: string, slab: Partial<FeeSlab>): Promise<FeeSlab> {
+    const userInfo = await getCurrentUser();
+    if (userInfo?.profile?.role === 'admin') {
+      throw new Error('Admins are not allowed to update fee slabs.');
+    }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const snakeData = toSnakeCaseTyped(slab) as any;
     const { data, error } = await supabase
@@ -433,6 +441,10 @@ export const feeSlabsService = {
   },
 
   async delete(id: string) {
+    const userInfo = await getCurrentUser();
+    if (userInfo?.profile?.role === 'admin') {
+      throw new Error('Admins are not allowed to delete fee slabs.');
+    }
     const { error } = await supabase
       .from('fee_slabs')
       .delete()

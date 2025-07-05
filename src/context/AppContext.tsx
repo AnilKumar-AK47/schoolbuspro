@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useReducer, ReactNode, useEffect, useCallback, useRef } from 'react';
 import { UserProfile } from '@/hooks/useAuth';
 import { Student, Route, Bus, Payment, Branch, DashboardStats, MonthlyPlan, RouteChange } from '../types';
 import { useAuthContext } from '@/components/Auth/AuthContext';
@@ -181,42 +181,71 @@ const AppContext = createContext<{
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(appReducer, initialState);
   const { profile, isAuthenticated } = useAuthContext();
+  const dataLoadedRef = useRef(false);
+  const currentProfileIdRef = useRef<string | null>(null);
+  const isSigningUpRef = useRef(false);
 
-  useEffect(() => {
-    if (profile) {
-      dispatch({ type: 'SET_USER', payload: profile });
+  // Memoized user update to prevent unnecessary re-renders
+  const updateUser = useCallback((newProfile: UserProfile | null) => {
+    const newProfileId = newProfile?.id || null;
+    
+    // Only update if the profile ID has actually changed
+    if (currentProfileIdRef.current !== newProfileId) {
+      currentProfileIdRef.current = newProfileId;
+      dispatch({ type: 'SET_USER', payload: newProfile });
     }
-  }, [profile]);
+  }, []);
 
+  // Memoized data loading function
+  const loadData = useCallback(async () => {
+    if (dataLoadedRef.current) return;
+    
+    dispatch({ type: 'SET_LOADING', payload: true });
+    try {
+      const [students, routes, buses, payments, branches] = await Promise.all([
+        studentsService.getAll(),
+        routesService.getAll(),
+        busesService.getAll(),
+        paymentsService.getAll(),
+        branchesService.getAll()
+      ]);
+      dispatch({ type: 'LOAD_DATA', payload: { students, routes, buses, payments, branches } });
+      dataLoadedRef.current = true;
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+      dispatch({ type: 'SET_ERROR', payload: errorMessage });
+    } finally {
+      dispatch({ type: 'SET_LOADING', payload: false });
+    }
+  }, []);
+
+  // Handle user profile changes
   useEffect(() => {
-    const loadData = async () => {
-      dispatch({ type: 'SET_LOADING', payload: true });
-      try {
-        const [students, routes, buses, payments, branches] = await Promise.all([
-          studentsService.getAll(),
-          routesService.getAll(),
-          busesService.getAll(),
-          paymentsService.getAll(),
-          branchesService.getAll()
-        ]);
-        dispatch({ type: 'LOAD_DATA', payload: { students, routes, buses, payments, branches } });
-      } catch (err: unknown) {
-        const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
-        dispatch({ type: 'SET_ERROR', payload: errorMessage });
-      } finally {
-        dispatch({ type: 'SET_LOADING', payload: false });
-      }
-    };
+    // Skip profile updates during signup to prevent jerking
+    if (isSigningUpRef.current) {
+      console.log('Skipping profile update during signup');
+      return;
+    }
+    updateUser(profile);
+  }, [profile, updateUser]);
 
-    if (isAuthenticated && profile) {
-      loadData();
+  // Handle authentication and data loading
+  useEffect(() => {
+    if (isAuthenticated && profile && !dataLoadedRef.current) {
+      // Use requestAnimationFrame to defer data loading and prevent blocking
+      requestAnimationFrame(() => {
+        loadData();
+      });
     } else if (!isAuthenticated) {
+      // Reset state when not authenticated
+      dataLoadedRef.current = false;
+      currentProfileIdRef.current = null;
       dispatch({ type: 'LOAD_DATA', payload: { students: [], routes: [], buses: [], payments: [], branches: [] } });
       dispatch({ type: 'SET_LOADING', payload: false });
     }
-  }, [isAuthenticated, profile]);
+  }, [isAuthenticated, profile, loadData]);
 
-  const getDashboardStats = (): DashboardStats => {
+  const getDashboardStats = useCallback((): DashboardStats => {
     const totalStudents = state.students.length;
     const activeRoutes = state.routes.filter(route => route.status === 'active').length;
     const totalBuses = state.buses.length;
@@ -240,13 +269,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       totalRevenue,
       monthlyRevenue,
     };
-  };
+  }, [state.students, state.routes, state.buses, state.payments]);
 
-  const getStudentPaymentHistory = (studentId: string): Payment[] => {
+  const getStudentPaymentHistory = useCallback((studentId: string): Payment[] => {
     return state.payments.filter(payment => payment.studentId === studentId);
-  };
+  }, [state.payments]);
 
-  const updateStudentBalance = (studentId: string, payment: number) => {
+  const updateStudentBalance = useCallback((studentId: string, payment: number) => {
     const student = state.students.find(s => s.id === studentId);
     if (student) {
       const updatedStudent = {
@@ -256,9 +285,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       } as Student;
       dispatch({ type: 'UPDATE_STUDENT', payload: updatedStudent });
     }
-  };
+  }, [state.students]);
 
-  const getMonthlyPlansForStudent = (studentId: string): MonthlyPlan[] => {
+  const getMonthlyPlansForStudent = useCallback((studentId: string): MonthlyPlan[] => {
     const student = state.students.find(s => s.id === studentId);
     if (!student) return [];
 
@@ -295,14 +324,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     return plans;
-  };
+  }, [state.students, state.routes]);
 
-  const changeStudentRoute = (studentId: string, newRouteId: string | null, reason?: string) => {
+  const changeStudentRoute = useCallback((studentId: string, newRouteId: string | null, reason?: string) => {
     dispatch({ 
       type: 'UPDATE_STUDENT_ROUTE', 
       payload: { studentId, newRouteId, reason } 
     });
-  };
+  }, []);
 
   return (
     <AppContext.Provider value={{

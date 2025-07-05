@@ -32,7 +32,6 @@ const FeeSlabs: React.FC = () => {
     setLoading(true);
     try {
       const data = await feeSlabsService.getAll();
-      console.log('Fetched slabs:', data);
       setSlabs(data);
     } catch (error) {
       toast({ title: 'Error', description: 'Failed to fetch slabs', variant: 'destructive' });
