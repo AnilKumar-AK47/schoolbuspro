@@ -75,6 +75,14 @@ const RouteForm: React.FC<RouteFormProps> = ({ route, onClose }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (profile?.role === 'admin') {
+      toast({
+        title: 'Permission Denied',
+        description: 'Admins are not allowed to add or update routes.',
+        variant: 'destructive',
+      });
+      return;
+    }
     
     // Validate route ID before submitting
     if (!validateRouteId(formData.routeId, formData.branchId)) {
@@ -243,7 +251,7 @@ const RouteForm: React.FC<RouteFormProps> = ({ route, onClose }) => {
 
         <div>
           <label htmlFor="branchId" className="block text-sm font-medium text-claude-700 mb-1">
-            Branch {profile?.role !== 'admin' && '*'}
+            Branch {['super_admin', 'admin'].includes(profile?.role) ? '' : '*'}
           </label>
           <RadixSelect.Root
             value={formData.branchId}

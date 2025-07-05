@@ -87,7 +87,6 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
     }
     return null;
   };
-  console.log("slabdata", feeSlabs)
 
 
   const getAnnualFee = () => {
@@ -141,6 +140,14 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (profile?.role === 'admin') {
+      toast({
+        title: 'Permission Denied',
+        description: 'Admins are not allowed to add or update students.',
+        variant: 'destructive',
+      });
+      return;
+    }
     setLoading(true);
 
     try {
@@ -901,7 +908,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
             <label htmlFor="status" className="block text-sm font-medium text-claude-700 mb-1">
               Status
             </label>
-            {profile?.role === 'admin' ? (
+            {['super_admin', 'admin'].includes(profile?.role) ? (
               <RadixSelect.Root
                 value={formData.status}
                 onValueChange={value =>

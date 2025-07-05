@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo, useMemo } from 'react';
 import { NavLink } from 'react-router-dom';
 import { 
   LayoutDashboard, 
@@ -13,66 +13,74 @@ import {
 import { useApp } from '../../context/AppContext';
 import { useAuthContext } from '../Auth/AuthContext';
 
-const Sidebar: React.FC = () => {
+const Sidebar: React.FC = memo(() => {
   const { state } = useApp();
   const { user, branches } = state;
   const { loading: authLoading } = useAuthContext();
 
-  const navigationItems = [
+  const navigationItems = useMemo(() => [
     {
       name: 'Dashboard',
       href: '/',
       icon: LayoutDashboard,
-      roles: ['admin', 'branch_manager', 'parent_student']
+      roles: ['super_admin', 'admin', 'branch_manager', 'parent_student'],
     },
     {
       name: 'Students',
       href: '/students',
       icon: Users,
-      roles: ['admin', 'branch_manager']
+      roles: ['super_admin', 'admin', 'branch_manager'],
     },
     {
       name: 'Routes',
       href: '/routes',
       icon: MapPin,
-      roles: ['admin', 'branch_manager']
+      roles: ['super_admin', 'admin', 'branch_manager'],
     },
     {
       name: 'Buses',
       href: '/buses',
       icon: Bus,
-      roles: ['admin', 'branch_manager']
+      roles: ['super_admin', 'admin', 'branch_manager'],
     },
     {
       name: 'Branches',
       href: '/branches',
       icon: Building2,
-      roles: ['admin']
+      roles: ['super_admin', 'admin'],
     },
-    
     {
       name: 'Payments',
       href: '/payments',
       icon: CreditCard,
-      roles: ['admin', 'branch_manager', 'parent_student']
+      roles: ['super_admin', 'admin', 'branch_manager', 'parent_student'],
     },
     {
       name: 'Fee Slabs',
       href: '/admin/fee-slabs',
       icon: LayoutDashboard,
-      roles: ['admin']
+      roles: ['super_admin', 'admin'],
     },
     {
       name: 'Reports',
       href: '/reports',
       icon: FileText,
-      roles: ['admin', 'branch_manager']
+      roles: ['super_admin', 'admin', 'branch_manager'],
     },
-  ];
+  ], []);
 
-  const filteredItems = navigationItems.filter(item => 
-    user && item.roles.includes(user.role)
+  const filteredItems = useMemo(() => 
+    navigationItems.filter(item => 
+      user && item.roles.includes(user.role)
+    ), [navigationItems, user]
   );
+
+  const userBranchName = useMemo(() => {
+    if (user?.role === 'branch_manager' && user?.branchId) {
+      return branches.find(b => b.id === user.branchId)?.name || 'No Branch';
+    }
+    return null;
+  }, [user?.role, user?.branchId, branches]);
 
   // Show loading state if auth is still loading
   if (authLoading || !user) {
@@ -151,9 +159,9 @@ const Sidebar: React.FC = () => {
           <div className="ml-3">
             <p className="text-sm font-medium text-claude-900">{user?.fullName || 'Loading...'}</p>
             <p className="text-xs text-claude-500 capitalize">{user?.role || 'loading'}</p>
-            {user?.role === 'branch_manager' && user?.branchId && (
+            {userBranchName && (
               <p className="text-xs text-claude-500 mt-0.5">
-                {branches.find(b => b.id === user.branchId)?.name || 'No Branch'}
+                {userBranchName}
               </p>
             )}
           </div>
@@ -161,6 +169,8 @@ const Sidebar: React.FC = () => {
       </div>
     </div>
   );
-};
+});
+
+Sidebar.displayName = 'Sidebar';
 
 export default Sidebar;

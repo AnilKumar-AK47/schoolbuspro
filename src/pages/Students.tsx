@@ -129,16 +129,12 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     
     if (action) {
       try {
-        console.log('Attempting to delete student with ID:', studentId);
         await deleteStudent(studentId);
-        console.log('Student deleted successfully');
         toast({
           title: "Success",
           description: `Student "${studentName}" deleted successfully`,
         });
       } catch (error) {
-        console.error('Error deleting student:', error);
-        console.error('Error details:', error);
         
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
         
@@ -180,7 +176,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
         description: `Student "${student.fullName}" archived successfully`,
       });
     } catch (error) {
-      console.error('Error archiving student:', error);
+      // console.error('Error archiving student:', error);
       toast({
         title: "Error",
         description: "Failed to archive student",
@@ -211,7 +207,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
 
   const handleBulkUpload = async (csvData: unknown[]) => {
     try {
-      console.log('Bulk upload data:', csvData);
+          // console.log('Bulk upload data:', csvData);
       
       // Process each student from CSV
       for (const row of csvData) {
@@ -253,7 +249,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
         description: `Successfully uploaded ${csvData.length} students`,
       });
     } catch (error) {
-      console.error('Error processing bulk upload:', error);
+      // console.error('Error processing bulk upload:', error);  
       toast({
         title: "Error",
         description: "Failed to upload students. Please check the CSV format and try again.",
@@ -296,14 +292,14 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
   ];
 
   const handleDownloadReceipt = async (student: Student) => {
-    console.log('handleDownloadReceipt called with student:', student);
+    // console.log('handleDownloadReceipt called with student:', student);   
     if (!student || student.totalPaid <= 0) {
-      console.log('Student has no payments, returning early');
+      // console.log('Student has no payments, returning early');
       return;
     }
     
     try {
-      console.log('Starting receipt generation...');
+      // console.log('Starting receipt generation...');
       
       // Get existing payment records for this student
       const studentPayments = payments.filter(p => p.studentId === student.id);
@@ -316,16 +312,16 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
           new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime()
         )[0];
         receiptNo = mostRecentPayment.receiptNumber;
-        console.log('Using existing receipt number:', receiptNo);
+        // console.log('Using existing receipt number:', receiptNo);
       } else {
         // This shouldn't happen since we check totalPaid > 0, but just in case
         const today = new Date();
         receiptNo = `REC/${today.getFullYear()}/${student.studentId}/${Date.now().toString().slice(-6)}`;
-        console.log('Generated new receipt number:', receiptNo);
+        // console.log('Generated new receipt number:', receiptNo);
       }
       
       // Continue with PDF generation
-      console.log('Starting PDF generation...');
+      // console.log('Starting PDF generation...');
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
     
     // Helper function to convert number to words
@@ -600,16 +596,16 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     doc.text('This is a computer generated receipt', 105, y, { align: 'center' });
     
     // Save the PDF
-    console.log('About to save PDF...');
+    // console.log('About to save PDF...');
     doc.save(`Transport_Receipt_${student.studentId}_${new Date().getTime()}.pdf`);
-    console.log('PDF saved successfully');
+    // console.log('PDF saved successfully');
     
     toast({
       title: "Success",
       description: `Receipt generated successfully! Receipt number: ${receiptNo}`,
     });
     } catch (error) {
-      console.error('Error generating receipt:', error);
+      // console.error('Error generating receipt:', error);
       toast({
         title: "Error",
         description: "Failed to generate receipt",
@@ -636,7 +632,6 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
       emergencyContactRelationship: student.emergencyContact?.relationship || '',
     };
   });
-      console.log(exportStudents);
 
 
   const columns = [
@@ -843,32 +838,35 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
           >
             <Receipt className="h-4 w-4" />
           </CustomButton>
-          <CustomButton
-            variant="ghost"
-            size="sm"
-            onClick={() => handleRecordPayment(student)}
-            className="text-green-600 hover:text-green-700 hover:bg-green-50"
-            title="Record Payment"
-          >
-            <CreditCard className="h-4 w-4" />
-          </CustomButton>
-          <CustomButton
-            variant="ghost"
-            size="sm"
-            onClick={() => handleEditStudent(student)}
-          >
-            <Edit className="h-4 w-4" />
-          </CustomButton>
-
-          <CustomButton
-            variant="ghost"
-            size="sm"
-            onClick={() => handleDeleteStudent(student.id)}
-            className="text-red-600 hover:text-red-700 hover:bg-red-50"
-            title="Delete Student"
-          >
-            <Trash2 className="h-4 w-4" />
-          </CustomButton>
+          {user?.role !== 'admin' && (
+            <>
+              <CustomButton
+                variant="ghost"
+                size="sm"
+                onClick={() => handleRecordPayment(student)}
+                className="text-green-600 hover:text-green-700 hover:bg-green-50"
+                title="Record Payment"
+              >
+                <CreditCard className="h-4 w-4" />
+              </CustomButton>
+              <CustomButton
+                variant="ghost"
+                size="sm"
+                onClick={() => handleEditStudent(student)}
+              >
+                <Edit className="h-4 w-4" />
+              </CustomButton>
+              <CustomButton
+                variant="ghost"
+                size="sm"
+                onClick={() => handleDeleteStudent(student.id)}
+                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                title="Delete Student"
+              >
+                <Trash2 className="h-4 w-4" />
+              </CustomButton>
+            </>
+          )}
           <CustomButton
             variant="ghost"
             size="sm"
@@ -901,15 +899,18 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
             <Upload className="h-4 w-4 mr-2" />
             Bulk Upload
           </CustomButton>
-          <CustomButton onClick={handleAddStudent}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Student
-          </CustomButton>
+          {user?.role !== 'admin' && (
+            <CustomButton onClick={handleAddStudent}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Student
+            </CustomButton>
+          )}
         </div>
       </div>
 
       <div className="bg-white rounded-lg border border-gray-200 p-4">
-        <div className={`grid grid-cols-1 md:grid-cols-${user?.role === 'admin' ? '6' : '5'} gap-4`}>
+      <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 xl:grid-cols-${user?.role === 'admin' || user?.role === 'super_admin' ? '6' : '5'} gap-4`}>
+        {/* <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 xl:grid-cols-${user?.role === 'admin' || user?.role === 'super_admin' ? '6' : '5'} gap-4`}> */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
@@ -1092,7 +1093,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
             </RadixSelect.Portal>
           </RadixSelect.Root>
 
-          {user?.role === 'admin' && (
+          {(user?.role === 'super_admin' || user?.role === 'admin') && (
             <RadixSelect.Root
               value={branchFilter}
               onValueChange={value => setBranchFilter(value)}

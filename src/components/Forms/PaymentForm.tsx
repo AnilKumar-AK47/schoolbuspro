@@ -6,6 +6,7 @@ import { useToast } from '../../hooks/use-toast';
 import { calculateDistanceBasedFee, getMonthlyFeeFromAnnual } from '../../lib/utils';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
+import { useAuthContext } from '../Auth/AuthContext';
 
 interface PaymentFormProps {
   preSelectedStudent?: Student | null;
@@ -31,6 +32,7 @@ const getStudentAnnualPending = (student: Student): number => {
 const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }) => {
   const { students, routes, createPayment, updateStudent } = useDatabase();
   const { toast } = useToast();
+  const { profile } = useAuthContext();
   
   const [formData, setFormData] = useState({
     studentId: preSelectedStudent?.id || '',
@@ -52,19 +54,39 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (profile?.role === 'admin') {
+      toast({
+        title: 'Permission Denied',
+        description: 'Admins are not allowed to record payments.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const selectedStudent = students.find(s => s.id === formData.studentId);
+    if (!selectedStudent) {
+      toast({
+        title: "Error",
+        description: "Please select a student",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate payment amount against pending balance
+    const pendingBalance = getStudentAnnualPending(selectedStudent);
+    if (formData.amount > pendingBalance) {
+      toast({
+        title: "Invalid Payment Amount",
+        description: `Payment amount (₹${formData.amount.toLocaleString()}) cannot exceed pending balance (₹${pendingBalance.toLocaleString()})`,
+        variant: "destructive",
+      });
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const selectedStudent = students.find(s => s.id === formData.studentId);
-      if (!selectedStudent) {
-        toast({
-          title: "Error",
-          description: "Please select a student",
-          variant: "destructive",
-        });
-        return;
-      }
-
       const route = routes.find(r => r.id === selectedStudent.assignedRouteId);
       
       // Calculate annual fee based on distance
@@ -128,6 +150,8 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
   };
 
   const selectedStudent = students.find(s => s.id === formData.studentId);
+  const pendingBalance = selectedStudent ? getStudentAnnualPending(selectedStudent) : 0;
+  const isAmountExceedingPending = formData.amount > pendingBalance;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -224,11 +248,16 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
             required
             min="0.01"
             step="0.01"
-            className="input-field"
+            className={`input-field ${isAmountExceedingPending ? 'border-red-500 focus:border-red-500 focus:ring-red-500' : ''}`}
             value={formData.amount}
             onChange={handleChange}
             placeholder="Enter payment amount"
           />
+          {isAmountExceedingPending && (
+            <p className="text-red-600 text-sm mt-1">
+              Payment amount cannot exceed pending balance (₹{pendingBalance.toLocaleString()})
+            </p>
+          )}
         </div>
 
         <div>

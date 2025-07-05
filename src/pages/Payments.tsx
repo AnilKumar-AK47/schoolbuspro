@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Plus, Search, Filter, Eye, CreditCard, Calendar, User, FileText, Receipt } from 'lucide-react';
 import { useDatabase } from '../hooks/useDatabase';
 import { Payment, Student } from '../types';
+import { useApp } from '../context/AppContext';
 
 import PaymentForm from '../components/Forms/PaymentForm';
 import jsPDF from 'jspdf';
@@ -13,10 +14,14 @@ import { useToast } from '@/hooks/use-toast';
 import CustomButton from '@/components/ui/CustomButton';
 import DataTable from '@/components/ui/DataTable';
 import Modal from '@/components/ui/Modal';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 
 const Payments: React.FC = () => {
   const { payments, students, routes, branches, buses, paymentsLoading, searchPaymentsByReceipt } = useDatabase();
   const { toast } = useToast();
+  const { user } = useApp().state;
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -26,6 +31,8 @@ const Payments: React.FC = () => {
   const [dateFilter, setDateFilter] = useState<string>('all');
   const [isSearchingReceipt, setIsSearchingReceipt] = useState(false);
   const [searchedPayments, setSearchedPayments] = useState<Payment[]>([]);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
   const filteredPayments = useMemo(() => {
     let filtered = payments;
@@ -70,8 +77,21 @@ const Payments: React.FC = () => {
       }
     }
 
+    // Custom date filter
+    if (selectedDate) {
+      const selectedDateStart = new Date(selectedDate);
+      selectedDateStart.setHours(0, 0, 0, 0);
+      const selectedDateEnd = new Date(selectedDate);
+      selectedDateEnd.setHours(23, 59, 59, 999);
+      
+      filtered = filtered.filter(payment => {
+        const paymentDate = new Date(payment.paymentDate);
+        return paymentDate >= selectedDateStart && paymentDate <= selectedDateEnd;
+      });
+    }
+
     return filtered.sort((a, b) => new Date(b.paymentDate).getTime() - new Date(a.paymentDate).getTime());
-  }, [payments, searchTerm, statusFilter, paymentMethodFilter, dateFilter]);
+  }, [payments, searchTerm, statusFilter, paymentMethodFilter, dateFilter, selectedDate]);
 
   // Use searched payments if we're searching by receipt, otherwise use filtered payments
   const displayPayments = isSearchingReceipt ? searchedPayments : filteredPayments;
@@ -97,6 +117,11 @@ const Payments: React.FC = () => {
     setReceiptSearchTerm('');
     setSearchedPayments([]);
     setIsSearchingReceipt(false);
+  };
+
+  const handleClearDateFilter = () => {
+    setSelectedDate(null);
+    setShowDatePicker(false);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -516,15 +541,15 @@ const Payments: React.FC = () => {
       header: 'Actions',
       render: (_: unknown, payment: Payment) => (
         <div className="flex space-x-2">
-          <CustomButton
+          {/* <CustomButton
             variant="ghost"
             size="sm"
-            onClick={() => {/* View payment details */}}
+            onClick={() => {}}
             className="hover:bg-blue-50 hover:text-blue-600"
             title="View Details"
           >
             <Eye className="h-4 w-4" />
-          </CustomButton>
+          </CustomButton> */}
           <CustomButton
             variant="ghost"
             size="sm"
@@ -548,10 +573,12 @@ const Payments: React.FC = () => {
           <h1 className="text-3xl font-bold text-gray-900">Payments</h1>
           <p className="text-gray-600 mt-1">Track and manage student payments</p>
         </div>
-        <CustomButton onClick={handleAddPayment} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
-          <Plus className="h-4 w-4 mr-2" />
-          Record Payment
-        </CustomButton>
+        {user?.role !== 'admin' && (
+          <CustomButton onClick={handleAddPayment} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700">
+            <Plus className="h-4 w-4 mr-2" />
+            Record Payment
+          </CustomButton>
+        )}
       </div>
 
       {/* Stats */}
@@ -874,10 +901,55 @@ const Payments: React.FC = () => {
             </RadixSelect.Portal>
           </RadixSelect.Root>
           
-          <Button variant="outline" className="flex items-center border-gray-300 hover:border-blue-500 hover:text-blue-600 transition-all">
-            <Filter className="h-4 w-4 mr-2" />
-            Advanced Filters
-          </Button>
+          <div className="relative">
+            <div className="flex items-center">
+              <button
+                className="px-4 py-2 border border-gray-300 rounded-lg hover:border-blue-500 hover:text-blue-600 transition-all flex items-center"
+                title="Pick a date to filter payments"
+                onClick={() => setShowDatePicker(v => !v)}
+                type="button"
+              >
+                <Calendar className="h-4 w-4 mr-2" />
+                {selectedDate ? selectedDate.toLocaleDateString() : 'Pick Date'}
+              </button>
+              {selectedDate && (
+                <button
+                  className="ml-2 p-1 text-gray-400 hover:text-red-500 transition-colors"
+                  title="Clear date filter"
+                  onClick={handleClearDateFilter}
+                  type="button"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              )}
+            </div>
+            {showDatePicker && (
+              <div className="absolute right-0 top-full mt-1 z-50 bg-white rounded shadow-lg p-1 w-[200px]">
+                <LocalizationProvider dateAdapter={AdapterDateFns}>
+                  <DatePicker
+                    value={selectedDate || new Date()}
+                    onChange={date => {
+                      setSelectedDate(date);
+                      setShowDatePicker(false);
+                    }}
+                    maxDate={new Date()}
+                    slotProps={{
+                      textField: { size: 'small', variant: 'standard', fullWidth: true, sx: { fontSize: 12 } },
+                      popper: { placement: 'bottom-end', sx: { zIndex: 1300 } },
+                    }}
+                    openTo="day"
+                    disableFuture
+                    open
+                    
+                    onClose={() => setShowDatePicker(false)}
+                    sx={{ fontSize: 12, minWidth: 180, height: '30px' }}
+                  />
+                </LocalizationProvider>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

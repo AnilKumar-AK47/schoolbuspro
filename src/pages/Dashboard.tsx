@@ -28,6 +28,8 @@ import {
   DropdownMenuItem,
 } from '../components/ui/dropdown-menu';
 import { Skeleton } from '../components/ui/skeleton';
+import * as RadixSelect from '@radix-ui/react-select';
+import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 
 ChartJS.register(ArcElement, ChartTooltip, ChartLegend, CategoryScale, LinearScale, BarElement, ChartTitle);
 
@@ -106,7 +108,7 @@ const Dashboard: React.FC = () => {
     }
     const dataPoint = tooltip.dataPoints?.[0];
     if (dataPoint) {
-      if (isAdmin) {
+      if (isSuperAdmin) {
         // Find branch name (no need to strip since we only show branch names now)
         const branchName = dataPoint.label;
         // Find branchData for this branch
@@ -326,17 +328,31 @@ const Dashboard: React.FC = () => {
   });
 
   // Role-based data filtering
+  const isSuperAdmin = profile?.role === 'super_admin';
   const isAdmin = profile?.role === 'admin';
   const isBranchManager = profile?.role === 'branch_manager';
+  const isAdminOrSuper = isSuperAdmin || isAdmin;
+  const isAdminOrSuperOrBranchManager = isAdminOrSuper || isBranchManager;
 
-  // Branch options for admin
-  const branchOptions = isAdmin ? [{ id: 'all', name: 'All Branches' }, ...branches] : [];
+  // Branch options for admin and branch managers
+  const branchOptions = isAdminOrSuper 
+    ? [{ id: 'all', name: 'All Branches' }, ...branches] 
+    : isBranchManager 
+      ? branches.filter(b => b.id === profile?.branchId)
+      : [];
 
-  // Filtered students/payments by branch (for admin branch selection)
-  const filteredStudents = isAdmin && selectedBranchId !== 'all'
+  // Set default branch for branch managers
+  React.useEffect(() => {
+    if (isBranchManager && profile?.branchId && selectedBranchId === 'all') {
+      setSelectedBranchId(profile.branchId);
+    }
+  }, [isBranchManager, profile?.branchId, selectedBranchId]);
+
+  // Filtered students/payments by branch (for admin and branch manager branch selection)
+  const filteredStudents = isAdminOrSuperOrBranchManager && selectedBranchId !== 'all'
     ? students.filter(s => s.branchId === selectedBranchId)
     : students;
-  const filteredPayments = isAdmin && selectedBranchId !== 'all'
+  const filteredPayments = isAdminOrSuperOrBranchManager && selectedBranchId !== 'all'
     ? payments.filter(p => {
         const student = students.find(s => s.id === p.studentId);
         return student && student.branchId === selectedBranchId;
@@ -394,7 +410,7 @@ const Dashboard: React.FC = () => {
 
   // --- Pie Chart: Student Distribution ---
   let pieData, pieOptions;
-  if (isAdmin) {
+  if (isAdminOrSuper) {
     // Students per branch with active/inactive breakdown
     const branchData = branches.map(branch => {
       const branchStudents = filteredStudents.filter(s => s.branchId === branch.id);
@@ -463,7 +479,7 @@ const Dashboard: React.FC = () => {
   }).reduce((sum, p) => sum + p.amount, 0);
 
   // --- Table: Per-branch Stats (admin) ---
-  const branchStats = isAdmin ? branches.map(branch => {
+  const branchStats = isAdminOrSuper ? branches.map(branch => {
     const branchStudents = students.filter(s => s.branchId === branch.id);
     const activeStudents = branchStudents.filter(s => s.status === 'active');
     const inactiveStudents = branchStudents.filter(s => s.status === 'inactive');
@@ -490,6 +506,19 @@ const Dashboard: React.FC = () => {
       pending,
     };
   }) : [];
+
+  // Filters for branch summary table
+  const [branchFilter, setBranchFilter] = React.useState('all');
+  const [statusFilter, setStatusFilter] = React.useState('all');
+
+  // Filtered branchStats
+  const filteredBranchStats = branchStats.filter(stat => {
+    let pass = true;
+    if (branchFilter !== 'all' && stat.branchName !== branchFilter) pass = false;
+    if (statusFilter === 'active' && stat.activeStudents === 0) pass = false;
+    if (statusFilter === 'inactive' && stat.inactiveStudents === 0) pass = false;
+    return pass;
+  });
 
   // Add state for bar graph view and selected month/year
   const [barView, setBarView] = React.useState<'month' | 'year'>('month');
@@ -603,6 +632,19 @@ const Dashboard: React.FC = () => {
     };
   }
 
+  const recentPaymentsRef = React.useRef<HTMLDivElement>(null);
+  const pendingPaymentsRef = React.useRef<HTMLDivElement>(null);
+  const [cardMinHeight, setCardMinHeight] = React.useState<number | undefined>(undefined);
+
+  React.useEffect(() => {
+    if (recentPaymentsRef.current && pendingPaymentsRef.current) {
+      const recentHeight = recentPaymentsRef.current.offsetHeight;
+      const pendingHeight = pendingPaymentsRef.current.offsetHeight;
+      const maxHeight = Math.max(recentHeight, pendingHeight);
+      setCardMinHeight(maxHeight);
+    }
+  }, [recentPayments.length, pendingStudents.length, paymentsLoading, studentsLoading]);
+
   return (
     <div className="space-y-6">
       {/* Welcome Header */}
@@ -672,25 +714,25 @@ const Dashboard: React.FC = () => {
         )}
       </div>
 
-      {/* Branch Selector for Admin using Radix Select */}
-      {isAdmin && (
+      {/* Branch Selector for Admin and Branch Managers using Radix Select */}
+      {isAdminOrSuperOrBranchManager && (
         branchesLoading ? (
           <BranchSelectorSkeleton />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-2 items-center">
             <div className="flex items-center gap-2">
-            <label htmlFor="branch-select" className="font-semibold">Branch:</label>
-            <Select value={selectedBranchId} onValueChange={setSelectedBranchId}>
+              <label htmlFor="branch-select" className="font-semibold">Branch:</label>
+              <Select value={selectedBranchId} onValueChange={setSelectedBranchId}>
                 <SelectTrigger className="w-48 h-8 text-black bg-[#cffafe]">
-                <SelectValue placeholder="Select branch" />
-              </SelectTrigger>
-              <SelectContent className="max-h-40">
-                {branchOptions.map(b => (
-                  <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+                  <SelectValue placeholder="Select branch" />
+                </SelectTrigger>
+                <SelectContent className="max-h-40">
+                  {branchOptions.map(b => (
+                    <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
             <div className="flex items-center gap-2">
               <label htmlFor="period-select" className="font-semibold">Period:</label>
               <Select value={revenuePeriod} onValueChange={v => {
@@ -790,7 +832,7 @@ const Dashboard: React.FC = () => {
                   </div>
                 </div>
                 <div className="p-4 flex flex-col items-center bg-white shadow rounded-xl">
-                  <span className="text-xs text-gray-500 mb-1">Current Revenue (Paid)</span>
+                  <span className="text-xs text-gray-500 mb-1">Total Revenue (Paid)</span>
                   <span className="text-2xl font-bold text-success-600">₹{totalPaidSoFar.toLocaleString()}</span>
                 </div>
                 <div className="p-4 flex flex-col items-center bg-white shadow rounded-xl">
@@ -804,11 +846,11 @@ const Dashboard: React.FC = () => {
             <div className="flex-1 card p-4 flex flex-col items-center justify-center shadow-lg rounded-xl max-w-md mx-auto" style={{ background: '#f0f6ff' }}>
               <div className="w-full flex items-center mb-4" style={{ minHeight: 40 }}>
                 <h2 className="text-lg font-semibold text-left text-black tracking-wide w-full flex items-center" style={{ minHeight: 32 }}>
-                  {isAdmin ? 'Student Distribution by Branch & Status' : 'Student Status Distribution'}
+                  {isAdminOrSuper ? 'Student Distribution by Branch & Status' : 'Student Status Distribution'}
                 </h2>
               </div>
               <div 
-                style={{ position: 'relative', width: 220, height: 220 }}
+                style={{ position: 'relative', width: 320, height: 320 }}
                 onMouseMove={(e) => {
                   const rect = e.currentTarget.getBoundingClientRect();
                   setMousePosition({ 
@@ -829,7 +871,7 @@ const Dashboard: React.FC = () => {
                       },
                     },
                   }}
-                  style={{ maxWidth: 220, maxHeight: 220 }}
+                  style={{ maxWidth: 320, maxHeight: 320 }}
                 />
                 {pieTooltip && pieTooltip.display && (
                   <div
@@ -857,7 +899,7 @@ const Dashboard: React.FC = () => {
                   </div>
                 )}
                 {/* Centered count overlay */}
-                {isAdmin ? (
+                {isAdminOrSuper ? (
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                     <span className="text-3xl font-bold text-primary-700">
                       {filteredStudents.filter(s => s.status === 'active').length}
@@ -878,7 +920,7 @@ const Dashboard: React.FC = () => {
                 )}
               </div>
               {/* Custom multi-column legend with full branch names and correct colors */}
-              {isAdmin ? (
+              {isAdminOrSuper ? (
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-2 mt-4 w-full">
                   {branches.map((branch, idx) => (
                     <div key={branch.id} className="flex items-center min-w-[120px]">
@@ -892,21 +934,7 @@ const Dashboard: React.FC = () => {
                     </div>
                   ))}
                 </div>
-              ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-2 mt-4 w-full">
-                  {pieData.labels.map((label, idx) => (
-                    <div key={label} className="flex items-center min-w-[120px]">
-                      <span
-                        className="inline-block w-4 h-4 rounded mr-2"
-                        style={{ backgroundColor: pieData.datasets[0].backgroundColor[idx] }}
-                      />
-                      <span className="text-xs text-black" title={label} style={{ fontSize: '11px', lineHeight: '1.1' }}>
-                        {label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
+              ) : null}
             </div>
 
             {/* Revenue Breakdown Pie Chart */}
@@ -926,7 +954,7 @@ const Dashboard: React.FC = () => {
               >
                 <Pie
                   data={{
-                labels: ['Total Revenue', 'Paid', 'Pending'],
+                labels: ['Expected Revenue', 'Today Revenue', 'Overall Pending'],
                 datasets: [{
                       data: [branchTotalRevenue, paidForPeriod, pending],
                 backgroundColor: ['#1d4ed8', '#22c55e', '#f59e42'],
@@ -972,19 +1000,19 @@ const Dashboard: React.FC = () => {
               {/* Three values in a row, normal font, black color, left-aligned labels */}
               <div className="grid grid-cols-3 gap-2 items-center mt-4 w-full max-w-xs mx-auto">
                 <div className="flex flex-col items-center">
-                  <span className="text-base font-normal text-black">Total Revenue</span>
+                  <span className="text-xs font-normal text-black">Expected Revenue</span>
                   <span className="text-sm font-bold" style={{ color: '#1d4ed8' }}>₹{branchTotalRevenue.toLocaleString()}</span>
                 </div>
                 <div className="flex flex-col items-center">
-                  <span className="text-base font-normal text-black">Paid</span>
+                  <span className="text-xs font-normal text-black">Today Revenue</span>
                   <span className="text-sm font-bold" style={{ color: '#22c55e' }}>₹{paidForPeriod.toLocaleString()}</span>
                 </div>
                 <div className="flex flex-col items-center">
-                  <span className="text-base font-normal text-black">Pending</span>
-                  <span className="text-sm font-bold" style={{ color: '#f59e42' }}>₹{pending.toLocaleString()}</span>
+                  <span className="text-xs font-normal text-black">Overall Pending</span> 
+                  <span className="text-sm font-bold" style={{ color: 'red' }}>₹{pending.toLocaleString()}</span>
                 </div>
               </div>
-              <span className="text-xs text-gray-400 mt-2 block text-center w-full">{dateToUse.toLocaleDateString('en-GB')}</span>
+              <span className="text-xs text-gray-400 mt-5 block text-center w-full">{dateToUse.toLocaleDateString('en-GB')}</span>
             </div>
           </>
         )}
@@ -1039,7 +1067,7 @@ const Dashboard: React.FC = () => {
               </Select>
             )}
           </div>
-          <Bar data={barData} options={barOptions} />
+          <Bar data={barData} options={barOptions} height={'100px'}/>
         </div>
       )}
 
@@ -1057,93 +1085,101 @@ const Dashboard: React.FC = () => {
         ) : (
           <>
             <div className="flex-1">
-            <div className="card">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-semibold text-claude-900">Recent Payments</h2>
-                <a href="/payments" className="text-primary-600 hover:text-primary-700 text-sm font-medium">
-                  View all
-                </a>
-              </div>
-              <div className="space-y-3">
-                {recentPayments.length > 0 ? (
-                  recentPayments.map((payment) => (
-                    <div key={payment.id} className="flex items-center justify-between p-3 bg-claude-50 rounded-lg">
-                      <div>
-                        <p className="font-medium text-claude-900">{payment.studentName}</p>
-                        <p className="text-sm text-claude-500">
-                          {new Date(payment.paymentDate).toLocaleDateString()} • {payment.paymentMethod}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-semibold text-success-600">₹{payment.amount}</p>
-                        <p className="text-xs text-claude-500 capitalize">{payment.status}</p>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-claude-500 text-center py-4">No recent payments</p>
-                )}
-              </div>
-            </div>
-            </div>
-            <div className="flex-1">
-            <div className="card">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-semibold text-claude-900 flex items-center">
-                  <AlertCircle className="h-5 w-5 text-warning-500 mr-2" />
-                  Pending Payments
-                </h2>
-                <span className="bg-warning-100 text-warning-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
-                  {pendingStudents.length} students
-                </span>
-              </div>
-              <div className="space-y-3">
-                {studentsLoading ? (
-                  <p className="text-claude-500 text-center py-4">Loading...</p>
-                ) : pendingStudents.length > 0 ? (
-                  pendingStudents.slice(0, 5).map((student) => {
-                    // Calculate annual fee for this student
-                    let annualFee = student.annualFee;
-                    if (student.distanceFromEndpoint && student.distanceFromEndpoint > 0) {
-                      annualFee = calculateDistanceBasedFee(student.distanceFromEndpoint);
-                    }
-                    const calculatedPendingBalance = Math.max(annualFee - (student.totalPaid || 0), 0);
-                    
-                    return (
-                      <div key={student.id} className="flex items-center justify-between p-3 bg-warning-50 rounded-lg">
+              <div
+                className="card"
+                ref={recentPaymentsRef}
+                style={cardMinHeight ? { minHeight: cardMinHeight } : {}}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-lg font-semibold text-claude-900">Recent Payments</h2>
+                  <a href="/payments" className="text-primary-600 hover:text-primary-700 text-sm font-medium">
+                    View all
+                  </a>
+                </div>
+                <div className="space-y-3">
+                  {recentPayments.length > 0 ? (
+                    recentPayments.map((payment) => (
+                      <div key={payment.id} className="flex items-center justify-between p-3 bg-claude-50 rounded-lg">
                         <div>
-                          <p className="font-medium text-claude-900">{student.fullName}</p>
+                          <p className="font-medium text-claude-900">{payment.studentName}</p>
                           <p className="text-sm text-claude-500">
-                            Student ID: {student.studentId}
-                            {student.assignedRouteId && ` • Route: ${routes.find(r => r.id === student.assignedRouteId)?.name || 'Unknown'}`}
+                            {new Date(payment.paymentDate).toLocaleDateString()} • {payment.paymentMethod}
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="font-semibold text-warning-600">
-                            ₹{calculatedPendingBalance.toLocaleString()}
-                          </p>
-                          <p className="text-xs text-claude-500">Pending</p>
+                          <p className="font-semibold text-success-600">₹{payment.amount}</p>
+                          <p className="text-xs text-claude-500 capitalize">{payment.status}</p>
                         </div>
                       </div>
-                    );
-                  })
-                ) : (
-                  <p className="text-claude-500 text-center py-4">No pending payments</p>
-                )}
-                {pendingStudents.length > 5 && (
-                  <a href="/students?filter=pending" className="block text-center text-primary-600 hover:text-primary-700 text-sm font-medium pt-2">
-                    View all {pendingStudents.length} students with pending payments
-                  </a>
-                )}
+                    ))
+                  ) : (
+                    <p className="text-claude-500 text-center py-4">No recent payments</p>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
+            <div className="flex-1">
+              <div
+                className="card"
+                ref={pendingPaymentsRef}
+                style={cardMinHeight ? { minHeight: cardMinHeight } : {}}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-lg font-semibold text-claude-900 flex items-center">
+                    <AlertCircle className="h-5 w-5 text-warning-500 mr-2" />
+                    Pending Payments
+                  </h2>
+                  <span className="bg-warning-100 text-warning-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                    {pendingStudents.length} students
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {studentsLoading ? (
+                    <p className="text-claude-500 text-center py-4">Loading...</p>
+                  ) : pendingStudents.length > 0 ? (
+                    pendingStudents.slice(0, 5).map((student) => {
+                      // Calculate annual fee for this student
+                      let annualFee = student.annualFee;
+                      if (student.distanceFromEndpoint && student.distanceFromEndpoint > 0) {
+                        annualFee = calculateDistanceBasedFee(student.distanceFromEndpoint);
+                      }
+                      const calculatedPendingBalance = Math.max(annualFee - (student.totalPaid || 0), 0);
+                      
+                      return (
+                        <div key={student.id} className="flex items-center justify-between p-3 bg-warning-50 rounded-lg">
+                          <div>
+                            <p className="font-medium text-claude-900">{student.fullName}</p>
+                            <p className="text-sm text-claude-500">
+                              Student ID: {student.studentId}
+                              {student.assignedRouteId && ` • Route: ${routes.find(r => r.id === student.assignedRouteId)?.name || 'Unknown'}`}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-semibold text-warning-600">
+                              ₹{calculatedPendingBalance.toLocaleString()}
+                            </p>
+                            <p className="text-xs text-claude-500">Pending</p>
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <p className="text-claude-500 text-center py-4">No pending payments</p>
+                  )}
+                  {pendingStudents.length > 5 && (
+                    <a href="/students?filter=pending" className="block text-center text-primary-600 hover:text-primary-700 text-sm font-medium pt-2">
+                      View all {pendingStudents.length} students with pending payments
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
           </>
         )}
       </div>
 
       {/* Branch Summary Table */}
-      {isAdmin && (
+      {isAdminOrSuper && (
         <div className="mt-6">
           <div className="card">
             <div className="flex items-center justify-between mb-6">
@@ -1157,21 +1193,62 @@ const Dashboard: React.FC = () => {
               </div>
             </div>
             
-            {studentsLoading || paymentsLoading || branchesLoading ? (
-              <div className="space-y-2">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="flex gap-4">
-                    <Skeleton className="h-4 w-24" style={{ backgroundColor: '#dbeafe' }} />
-                    <Skeleton className="h-4 w-16" style={{ backgroundColor: '#dbeafe' }} />
-                    <Skeleton className="h-4 w-32" style={{ backgroundColor: '#dbeafe' }} />
-                    <Skeleton className="h-4 w-28" style={{ backgroundColor: '#dbeafe' }} />
-                    <Skeleton className="h-4 w-20" style={{ backgroundColor: '#dbeafe' }} />
-                  </div>
-                ))}
-              </div>
-            ) : (
+            {/* Filters - match students page style */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 items-center mb-4">
+              {/* Branch filter */}
+              <RadixSelect.Root value={branchFilter} onValueChange={setBranchFilter}>
+                <RadixSelect.Trigger className="input-field flex items-center justify-between min-w-[80px] border rounded px-1 py-1 text-xs bg-white h-8" aria-label="Branch Filter">
+                  <RadixSelect.Value placeholder="All Branches" />
+                  <RadixSelect.Icon><ChevronDownIcon /></RadixSelect.Icon>
+                </RadixSelect.Trigger>
+                <RadixSelect.Portal>
+                  <RadixSelect.Content className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto" position="popper" style={{ width: 'var(--radix-select-trigger-width)' }}>
+                    <RadixSelect.Viewport>
+                      <RadixSelect.Item value="all" className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center">
+                        <RadixSelect.ItemText>All Branches</RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator className="ml-auto"><CheckIcon /></RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                      {branches.map(branch => (
+                        <RadixSelect.Item key={branch.id} value={branch.name} className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center">
+                          <RadixSelect.ItemText>{branch.name}</RadixSelect.ItemText>
+                          <RadixSelect.ItemIndicator className="ml-auto"><CheckIcon /></RadixSelect.ItemIndicator>
+                        </RadixSelect.Item>
+                      ))}
+                    </RadixSelect.Viewport>
+                  </RadixSelect.Content>
+                </RadixSelect.Portal>
+              </RadixSelect.Root>
+              {/* Status filter */}
+              <RadixSelect.Root value={statusFilter} onValueChange={setStatusFilter}>
+                <RadixSelect.Trigger className="input-field flex items-center justify-between min-w-[80px] border rounded px-1 py-1 text-xs bg-white h-8" aria-label="Status Filter">
+                  <RadixSelect.Value placeholder="All Statuses" />
+                  <RadixSelect.Icon><ChevronDownIcon /></RadixSelect.Icon>
+                </RadixSelect.Trigger>
+                <RadixSelect.Portal>
+                  <RadixSelect.Content className="z-50 bg-white rounded shadow-lg max-h-56 overflow-y-auto" position="popper" style={{ width: 'var(--radix-select-trigger-width)' }}>
+                    <RadixSelect.Viewport>
+                      <RadixSelect.Item value="all" className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center">
+                        <RadixSelect.ItemText>All Statuses</RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator className="ml-auto"><CheckIcon /></RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                      <RadixSelect.Item value="active" className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center">
+                        <RadixSelect.ItemText>Active</RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator className="ml-auto"><CheckIcon /></RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                      <RadixSelect.Item value="inactive" className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center">
+                        <RadixSelect.ItemText>Inactive</RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator className="ml-auto"><CheckIcon /></RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                    </RadixSelect.Viewport>
+                  </RadixSelect.Content>
+                </RadixSelect.Portal>
+              </RadixSelect.Root>
+            </div>
+
+            {/* Table with overflow */}
+            <div className="overflow-x-auto">
               <DataTable
-                data={branchStats}
+                data={filteredBranchStats}
                 columns={[
                   { 
                     key: 'branchName', 
@@ -1232,12 +1309,11 @@ const Dashboard: React.FC = () => {
                     )
                   },
                 ]}
-                pageSize={10}
-                showPagination={true}
+                showPagination={false}
                 showDownload={true}
                 downloadFilename="branch-summary"
               />
-            )}
+            </div>
           </div>
         </div>
       )}

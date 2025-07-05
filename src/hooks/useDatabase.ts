@@ -15,17 +15,7 @@ export const useDatabase = () => {
   // Students
   const studentsQuery = useQuery({
     queryKey: ['students'],
-    queryFn: async () => {
-      console.log('Fetching students...');
-      try {
-        const result = await studentsService.getAll();
-        console.log('Students fetched successfully:', result.length, 'records');
-        return result;
-      } catch (error) {
-        console.error('Error fetching students:', error);
-        throw error;
-      }
-    },
+    queryFn: studentsService.getAll,
     retry: 3,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
@@ -49,17 +39,7 @@ export const useDatabase = () => {
   // Routes
   const routesQuery = useQuery({
     queryKey: ['routes'],
-    queryFn: async () => {
-      console.log('Fetching routes...');
-      try {
-        const result = await routesService.getAll();
-        console.log('Routes fetched successfully:', result.length, 'records');
-        return result;
-      } catch (error) {
-        console.error('Error fetching routes:', error);
-        throw error;
-      }
-    },
+    queryFn: routesService.getAll,
     retry: 3,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
@@ -83,17 +63,7 @@ export const useDatabase = () => {
   // Buses
   const busesQuery = useQuery({
     queryKey: ['buses'],
-    queryFn: async () => {
-      console.log('Fetching buses...');
-      try {
-        const result = await busesService.getAll();
-        console.log('Buses fetched successfully:', result.length, 'records');
-        return result;
-      } catch (error) {
-        console.error('Error fetching buses:', error);
-        throw error;
-      }
-    },
+    queryFn: busesService.getAll,
     retry: 3,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
@@ -117,17 +87,7 @@ export const useDatabase = () => {
   // Branches
   const branchesQuery = useQuery({
     queryKey: ['branches'],
-    queryFn: async () => {
-      console.log('Fetching branches...');
-      try {
-        const result = await branchesService.getAll();
-        console.log('Branches fetched successfully:', result.length, 'records');
-        return result;
-      } catch (error) {
-        console.error('Error fetching branches:', error);
-        throw error;
-      }
-    },
+    queryFn: branchesService.getAll,
     retry: 3,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
@@ -151,17 +111,7 @@ export const useDatabase = () => {
   // Payments
   const paymentsQuery = useQuery({
     queryKey: ['payments'],
-    queryFn: async () => {
-      console.log('Fetching payments...');
-      try {
-        const result = await paymentsService.getAll();
-        console.log('Payments fetched successfully:', result.length, 'records');
-        return result;
-      } catch (error) {
-        console.error('Error fetching payments:', error);
-        throw error;
-      }
-    },
+    queryFn: paymentsService.getAll,
     retry: 3,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
@@ -181,17 +131,7 @@ export const useDatabase = () => {
   // Fee Slabs
   const feeSlabsQuery = useQuery({
     queryKey: ['feeSlabs'],
-    queryFn: async () => {
-      console.log('Fetching fee slabs...');
-      try {
-        const result = await feeSlabsService.getAll();
-        console.log('Fee slabs fetched successfully:', result.length, 'records');
-        return result;
-      } catch (error) {
-        console.error('Error fetching fee slabs:', error);
-        throw error;
-      }
-    },
+    queryFn: feeSlabsService.getAll,
     retry: 3,
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });

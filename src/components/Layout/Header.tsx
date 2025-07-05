@@ -1,20 +1,30 @@
-import React from 'react';
-import { Search, Bell, Settings, LogOut } from 'lucide-react';
+import React, { useState, useCallback, memo } from 'react';
+import { Search, Bell, Settings, LogOut, UserPlus } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useAuthContext } from '../Auth/AuthContext';
+import SignUpModal from '../Forms/SignUpModal';
 
-const Header: React.FC = () => {
+const Header: React.FC = memo(() => {
   const { state } = useApp();
   const { user } = state;
   const { signOut } = useAuthContext();
+  const [isSignUpModalOpen, setIsSignUpModalOpen] = useState(false);
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     try {
       await signOut();
     } catch (error) {
       console.error('Logout error:', error);
     }
-  };
+  }, [signOut]);
+
+  const handleOpenSignUpModal = useCallback(() => {
+    setIsSignUpModalOpen(true);
+  }, []);
+
+  const handleCloseSignUpModal = useCallback(() => {
+    setIsSignUpModalOpen(false);
+  }, []);
 
   return (
     <header className="bg-white border-b border-claude-200 px-6 py-4">
@@ -30,7 +40,16 @@ const Header: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center space-x-2">
+          {(user?.role === 'admin' || user?.role === 'super_admin') && (
+            <button 
+              onClick={handleOpenSignUpModal}
+              className="p-2 text-claude-400 hover:text-claude-600 hover:bg-claude-100 rounded-lg transition-colors"
+              title="Create Account"
+            >
+              <UserPlus className="h-5 w-5" />
+            </button>
+          )}
           <button className="p-2 text-claude-400 hover:text-claude-600 hover:bg-claude-100 rounded-lg transition-colors">
             <Bell className="h-5 w-5" />
           </button>
@@ -57,8 +76,15 @@ const Header: React.FC = () => {
           </div>
         </div>
       </div>
+      
+      <SignUpModal 
+        isOpen={isSignUpModalOpen} 
+        onClose={handleCloseSignUpModal} 
+      />
     </header>
   );
-};
+});
+
+Header.displayName = 'Header';
 
 export default Header;

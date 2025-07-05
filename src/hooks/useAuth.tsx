@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toCamelCase } from '@/lib/utils';
@@ -10,7 +10,7 @@ export interface UserProfile {
   phone?: string;
   createdAt: string;
   updatedAt: string;
-  role: 'admin' | 'branch_manager' | 'parent_student';
+  role: 'super_admin' | 'admin' | 'branch_manager' | 'parent_student';
   branchId?: string | null;
 }
 
@@ -19,61 +19,123 @@ export const useAuth = () => {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const profileRef = useRef<UserProfile | null>(null);
+  const isSigningUpRef = useRef(false);
+
+  // Memoized profile comparison to prevent unnecessary updates
+  const isProfileDifferent = useCallback((newProfile: UserProfile | null, currentProfile: UserProfile | null) => {
+    if (!newProfile && !currentProfile) return false;
+    if (!newProfile || !currentProfile) return true;
+    
+    return (
+      newProfile.id !== currentProfile.id ||
+      newProfile.fullName !== currentProfile.fullName ||
+      newProfile.role !== currentProfile.role ||
+      newProfile.branchId !== currentProfile.branchId ||
+      newProfile.email !== currentProfile.email
+    );
+  }, []);
+
+  // Memoized profile fetching function
+  const fetchProfile = useCallback(async (userId: string) => {
+    try {
+      const { data: profileData, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .single();
+      
+      if (error) {
+        console.error('Error fetching profile:', error);
+        return null;
+      } else {
+        return toCamelCase(profileData) as UserProfile;
+      }
+    } catch (error) {
+      console.error('Profile fetch error:', error);
+      return null;
+    }
+  }, []);
 
   useEffect(() => {
+    let isMounted = true;
+    
     // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
+        if (!isMounted) return;
+        
+        // Skip auth state changes during signup to prevent jerking
+        if (isSigningUpRef.current) {
+          console.log('Skipping auth state change during signup');
+          return;
+        }
+        
         setSession(session);
         setUser(session?.user ?? null);
         
         if (session?.user) {
-          // Defer profile fetching to prevent deadlocks
-          setTimeout(async () => {
-            try {
-              const { data: profileData, error } = await supabase
-                .from('profiles')
-                .select('*')
-                .eq('id', session.user.id)
-                .single();
-              
-              if (error) {
-                console.error('Error fetching profile:', error);
-              } else {
-                const newProfile = toCamelCase(profileData) as UserProfile;
-                // Only update profile if the data has actually changed
-                if (!profile || 
-                    profile.id !== newProfile.id ||
-                    profile.fullName !== newProfile.fullName ||
-                    profile.role !== newProfile.role ||
-                    profile.branchId !== newProfile.branchId) {
-                  setProfile(newProfile);
-                }
+          // Use requestAnimationFrame to defer profile fetching and prevent blocking
+          requestAnimationFrame(async () => {
+            if (!isMounted) return;
+            
+            const newProfile = await fetchProfile(session.user.id);
+            
+            if (isMounted && newProfile) {
+              // Only update if profile has actually changed
+              if (isProfileDifferent(newProfile, profileRef.current)) {
+                profileRef.current = newProfile;
+                setProfile(newProfile);
               }
-            } catch (error) {
-              console.error('Profile fetch error:', error);
-            } finally {
+            }
+            
+            if (isMounted) {
               setLoading(false);
             }
-          }, 0);
+          });
         } else {
-          setProfile(null);
-          setLoading(false);
+          if (isMounted) {
+            setProfile(null);
+            profileRef.current = null;
+            setLoading(false);
+          }
         }
       }
     );
 
     // Check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!isMounted) return;
+      
       setSession(session);
       setUser(session?.user ?? null);
+      
       if (!session) {
         setLoading(false);
+      } else {
+        // Fetch profile for existing session
+        requestAnimationFrame(async () => {
+          if (!isMounted) return;
+          
+          const newProfile = await fetchProfile(session.user.id);
+          
+          if (isMounted && newProfile) {
+            profileRef.current = newProfile;
+            setProfile(newProfile);
+          }
+          
+          if (isMounted) {
+            setLoading(false);
+          }
+        });
       }
     });
 
-    return () => subscription.unsubscribe();
-  }, [profile]);
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, [fetchProfile, isProfileDifferent]);
 
   const signIn = async (email: string, password: string) => {
     return supabase.auth.signInWithPassword({
@@ -82,20 +144,51 @@ export const useAuth = () => {
     });
   };
 
-  const signUp = async (email: string, password: string, fullName: string, branchId: string) => {
-    const redirectUrl = `${window.location.origin}/`;
+  const signUp = async (email: string, password: string, fullName: string, branchId: string, role?: string) => {
+    // Set flag to prevent auth state changes during signup
+    isSigningUpRef.current = true;
     
-    return supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: redirectUrl,
-        data: {
-          full_name: fullName,
-          branch_id: branchId
+    try {
+      // Store current session to restore it later
+      const { data: currentSession } = await supabase.auth.getSession();
+      
+      // Create user without auto-confirmation and without auto-signin
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth`,
+          data: {
+            full_name: fullName,
+            branch_id: branchId,
+            role: role
+          }
+        }
+      });
+
+      if (error) {
+        return { data: { user: null, session: null }, error };
+      }
+
+      // If signup was successful and we had a current session, restore it immediately
+      if (data.user && currentSession?.session) {
+        // Use a more stable approach to restore session
+        try {
+          await supabase.auth.setSession(currentSession.session);
+        } catch (restoreError) {
+          console.warn('Session restore warning:', restoreError);
+          // Don't fail the signup if session restore fails
         }
       }
-    });
+
+      // Return success without the new user's session
+      return { data: { user: null, session: null }, error: null };
+    } finally {
+      // Reset flag after signup process is complete
+      setTimeout(() => {
+        isSigningUpRef.current = false;
+      }, 100); // Small delay to ensure all auth state changes are processed
+    }
   };
 
   const signOut = async () => {
@@ -104,6 +197,7 @@ export const useAuth = () => {
       setUser(null);
       setSession(null);
       setProfile(null);
+      profileRef.current = null;
       window.location.href = '/auth';
     }
     return { error };

@@ -40,3 +40,126 @@
 .read-the-docs {
   color: #888;
 }
+
+/* Add smooth transitions to prevent jerking */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Prevent layout shifts during loading */
+.layout-container {
+  min-height: 100vh;
+  transition: opacity 0.2s ease-in-out;
+}
+
+/* Smooth transitions for modals */
+.modal-overlay {
+  transition: opacity 0.2s ease-in-out;
+}
+
+.modal-content {
+  transition: transform 0.2s ease-in-out, opacity 0.2s ease-in-out;
+}
+
+/* Prevent jerking during form submissions */
+.form-container {
+  transition: opacity 0.15s ease-in-out;
+}
+
+.form-container.loading {
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* Smooth button transitions */
+button {
+  transition: all 0.15s ease-in-out;
+}
+
+button:disabled {
+  transition: opacity 0.15s ease-in-out;
+}
+
+/* Prevent layout shifts in navigation */
+.nav-link {
+  transition: all 0.15s ease-in-out;
+  position: relative;
+}
+
+/* Smooth loading states */
+.loading-skeleton {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Prevent jerking during auth state changes */
+.auth-transition {
+  transition: opacity 0.2s ease-in-out;
+}
+
+/* Optimize for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Prevent content jumping during data loading */
+.content-container {
+  min-height: 200px;
+  transition: opacity 0.2s ease-in-out;
+}
+
+/* Smooth transitions for sidebar */
+.sidebar {
+  transition: transform 0.2s ease-in-out;
+}
+
+/* Prevent jerking during user creation */
+.user-creation-flow {
+  transition: all 0.2s ease-in-out;
+}
+
+/* Optimize modal animations */
+.modal-enter {
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+.modal-enter-active {
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.2s ease-out, transform 0.2s ease-out;
+}
+
+.modal-exit {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.modal-exit-active {
+  opacity: 0;
+  transform: scale(0.95);
+  transition: opacity 0.2s ease-in, transform 0.2s ease-in;
+}
