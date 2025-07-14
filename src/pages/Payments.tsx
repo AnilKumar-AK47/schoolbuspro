@@ -230,7 +230,12 @@ const Payments: React.FC = () => {
       // Always include basic info
       studentDetailsRows.push({
         left: 'Student ID:', leftValue: student.studentId,
-        right: 'Class:', rightValue: student.class === 'junior inter' ? 'Jr. Inter' : 'Sr. Inter'
+        right: 'Class:', rightValue:
+          student.class === 'junior inter'
+            ? 'Jr. Inter'
+            : student.class === 'senior inter'
+            ? 'Sr. Inter'
+            : student.class || ''
       });
       
       studentDetailsRows.push({

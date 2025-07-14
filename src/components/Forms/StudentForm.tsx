@@ -21,19 +21,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
   const [formData, setFormData] = useState({
     fullName: '',
     studentId: '',
-    class: 'junior inter' as
-      | 'class 1'
-      | 'class 2'
-      | 'class 3'
-      | 'class 4'
-      | 'class 5'
-      | 'class 6'
-      | 'class 7'
-      | 'class 8'
-      | 'class 9'
-      | 'class 10'
-      | 'junior inter'
-      | 'senior inter',
+    class: 'play class' as Student['class'],
     email: '',
     phone: '',
     address: '',
@@ -297,19 +285,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
             onValueChange={value =>
               setFormData(prev => ({
                 ...prev,
-                class: value as
-                  | 'class 1'
-                  | 'class 2'
-                  | 'class 3'
-                  | 'class 4'
-                  | 'class 5'
-                  | 'class 6'
-                  | 'class 7'
-                  | 'class 8'
-                  | 'class 9'
-                  | 'class 10'
-                  | 'junior inter'
-                  | 'senior inter'
+                class: value as Student['class']
               }))
             }
           >
@@ -330,6 +306,33 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
                 style={{ width: 'var(--radix-select-trigger-width)' }}
               >
                 <RadixSelect.Viewport>
+                  <RadixSelect.Item
+                    value="play class"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>Play Class</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="lkg"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>LKG</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
+                  <RadixSelect.Item
+                    value="ukg"
+                    className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
+                  >
+                    <RadixSelect.ItemText>UKG</RadixSelect.ItemText>
+                    <RadixSelect.ItemIndicator className="ml-auto">
+                      <CheckIcon />
+                    </RadixSelect.ItemIndicator>
+                  </RadixSelect.Item>
                   <RadixSelect.Item
                     value="class 1"
                     className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
@@ -728,9 +731,14 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
                   feeSlabId: value
                 }))
               }
+              disabled={profile?.role === 'branch_manager' && student?.totalPaid && student.totalPaid > 0}
             >
               <RadixSelect.Trigger
-                className="input-field flex items-center justify-between"
+                className={`input-field flex items-center justify-between ${
+                  profile?.role === 'branch_manager' && student?.totalPaid && student.totalPaid > 0 
+                    ? 'bg-gray-100 cursor-not-allowed opacity-60' 
+                    : ''
+                }`}
                 id="feeSlabId"
                 aria-label="Fee Slab"
               >
@@ -766,6 +774,18 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
                 </RadixSelect.Content>
               </RadixSelect.Portal>
             </RadixSelect.Root>
+            {(profile?.role === 'branch_manager' || profile?.role === 'admin') && student && (
+              <p className={`text-xs mt-1 ${
+                student.totalPaid && student.totalPaid > 0 
+                  ? 'text-orange-600' 
+                  : 'text-gray-500'
+              }`}>
+                {student.totalPaid && student.totalPaid > 0 
+                  ? 'Fee slab cannot be changed once payments have been made'
+                  : 'No payments made yet'
+                }
+              </p>
+            )}
           </div>
 
         </div>
