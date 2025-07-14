@@ -401,7 +401,12 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     // Always include basic info
     studentDetailsRows.push({
       left: 'Student ID:', leftValue: student.studentId,
-      right: 'Class:', rightValue: student.class === 'junior inter' ? 'Jr. Inter' : 'Sr. Inter'
+      right: 'Class:', rightValue:
+        student.class === 'junior inter'
+          ? 'Jr. Inter'
+          : student.class === 'senior inter'
+          ? 'Sr. Inter'
+          : student.class || ''
     });
     
     studentDetailsRows.push({
@@ -413,7 +418,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     if (route || bus) {
       studentDetailsRows.push({
         left: 'Route:', leftValue: route ? route.name : '',
-        right: 'Bus No:', rightValue: bus ? bus.busId : ''
+        right: 'Bus No:', rightValue: bus ? bus.busId : 'Not Assigned'
       });
     }
 
@@ -856,15 +861,18 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
               >
                 <Edit className="h-4 w-4" />
               </CustomButton>
-              <CustomButton
-                variant="ghost"
-                size="sm"
-                onClick={() => handleDeleteStudent(student.id)}
-                className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                title="Delete Student"
-              >
-                <Trash2 className="h-4 w-4" />
-              </CustomButton>
+              {/* Only show delete for super_admin and admin, not for branch_manager */}
+              {(user?.role === 'super_admin') && (
+                <CustomButton
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleDeleteStudent(student.id)}
+                  className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                  title="Delete Student"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </CustomButton>
+              )}
             </>
           )}
           <CustomButton
