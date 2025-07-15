@@ -53,6 +53,7 @@ const BusForm: React.FC<BusFormProps> = ({ bus, onClose }) => {
         capacity: formData.capacity,
         assignedRoutes: formData.assignedRoutes,
         branchId: formData.branchId || null,
+        organizationId: profile?.organizationId || '',
         maintenanceStatus: formData.maintenanceStatus,
         lastMaintenance: formData.lastMaintenance ? `${formData.lastMaintenance}T00:00:00Z` : undefined,
         nextMaintenance: formData.nextMaintenance ? `${formData.nextMaintenance}T00:00:00Z` : undefined,

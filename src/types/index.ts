@@ -1,3 +1,25 @@
+export interface Organization {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  address?: string;
+  contactPerson?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  logoUrl?: string;
+  website?: string;
+  status: 'active' | 'inactive' | 'suspended';
+  subscriptionPlan: 'basic' | 'premium' | 'enterprise';
+  maxBranches: number;
+  maxStudents: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Student {
   id: string;
   fullName: string;
@@ -15,9 +37,10 @@ export interface Student {
     relationship: string;
   };
   assignedRouteId: string | null;
-  feeSlabId?: string | null; // ✅ NEW FIELD
+  feeSlabId?: string | null;
   assignedBusId: string | null;
   branchId?: string | null;
+  organizationId: string; // ✅ NEW FIELD
   annualFee: number;
   totalPaid: number;
   pendingBalance: number;
@@ -33,8 +56,11 @@ export interface Route {
   routeId: string;
   startPoint: string;
   endPoint: string;
+  annualFee: number;
   distance?: number;
+  intermediateStops: string[];
   branchId?: string | null;
+  organizationId: string; // ✅ NEW FIELD
   status: 'active' | 'inactive';
   createdAt: string;
   updatedAt: string;
@@ -48,6 +74,7 @@ export interface Bus {
   capacity: number;
   assignedRoutes: string[];
   branchId?: string | null;
+  organizationId: string; // ✅ NEW FIELD
   maintenanceStatus: 'good' | 'needs_service' | 'in_service';
   lastMaintenance?: string;
   nextMaintenance?: string;
@@ -67,6 +94,7 @@ export interface Branch {
   city: string;
   state: string;
   pincode: string;
+  organizationId: string; // ✅ NEW FIELD
   status: 'active' | 'inactive';
   createdAt: string;
   updatedAt: string;
@@ -83,6 +111,7 @@ export interface Payment {
   paymentMethod: 'cash' | 'online' | 'bank_transfer' | 'check';
   routeId: string;
   annualFee: number;
+  organizationId: string; // ✅ NEW FIELD
   status: 'completed' | 'pending' | 'failed';
   description?: string;
   createdAt: string;
@@ -95,6 +124,7 @@ export interface User {
   role: 'super_admin' | 'admin' | 'branch_manager' | 'parent_student';
   phone?: string;
   branchId?: string | null;
+  organizationId: string; // ✅ NEW FIELD
   createdAt: string;
   updatedAt: string;
 }
@@ -158,6 +188,7 @@ export type FeeSlab = {
   minDistance: number;
   maxDistance: number;
   annualFee: number;
+  organizationId: string; // ✅ NEW FIELD
 };
 
 

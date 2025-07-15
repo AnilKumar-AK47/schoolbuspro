@@ -3,7 +3,7 @@ import { useDatabase } from '../../hooks/useDatabase';
 import { Payment, Student } from '../../types';
 import CustomButton from '../ui/CustomButton';
 import { useToast } from '../../hooks/use-toast';
-import { calculateDistanceBasedFee, getMonthlyFeeFromAnnual } from '../../lib/utils';
+import { calculateDistanceBasedFee, getMonthlyFeeFromAnnual, formatClassName } from '../../lib/utils';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
 import { useAuthContext } from '../Auth/AuthContext';
@@ -105,6 +105,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
         paymentMethod: formData.paymentMethod,
         routeId: selectedStudent.assignedRouteId ? selectedStudent.assignedRouteId : null,
         annualFee: getMonthlyFeeFromAnnual(annualFee),
+        organizationId: profile?.organizationId || '',
         status: 'completed',
         description: formData.description || 'Payment recorded by admin',
       };
@@ -197,7 +198,7 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
                         className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
                       >
                         <RadixSelect.ItemText>
-                          {student.fullName} ({student.class === 'junior inter' ? 'Jr. Inter' : 'Sr. Inter'}) - ID: {student.studentId}{distanceInfo} - Annual Balance: ₹{annualBalance.toLocaleString()}
+                          {student.fullName} ({formatClassName(student.class)}) - ID: {student.studentId}{distanceInfo} - Annual Balance: ₹{annualBalance.toLocaleString()}
                         </RadixSelect.ItemText>
                         <RadixSelect.ItemIndicator className="ml-auto">
                           <CheckIcon />
@@ -217,7 +218,9 @@ const PaymentForm: React.FC<PaymentFormProps> = ({ preSelectedStudent, onClose }
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
               <div>
                 <p className="font-medium text-claude-700">Class:</p>
-                <p className="text-claude-600">{selectedStudent.class === 'junior inter' ? 'Jr. Inter' : 'Sr. Inter'}</p>
+                <p className="text-claude-600">
+                  {formatClassName(selectedStudent.class)}
+                </p>
               </div>
               <div>
                 <p className="font-medium text-claude-700">Annual Fee:</p>

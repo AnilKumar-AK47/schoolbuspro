@@ -93,3 +93,15 @@ export const calculateDistanceBasedFee = (distanceFromEndpoint: number): number 
 export const getMonthlyFeeFromAnnual = (annualFee: number): number => {
   return Math.round(annualFee / 12);
 };
+
+// Format class name for display
+export const formatClassName = (className: string): string => {
+  if (className === 'junior inter') {
+    return 'Jr. Inter';
+  } else if (className === 'senior inter') {
+    return 'Sr. Inter';
+  } else {
+    // For other classes like 'class 1', 'lkg', etc., capitalize first letter
+    return className.charAt(0).toUpperCase() + className.slice(1);
+  }
+};

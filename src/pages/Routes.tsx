@@ -80,6 +80,9 @@ const Routes: React.FC = () => {
         endPoint: item.endPoint as string,
         distance: parseFloat(item.distance as string),
         status: item.status as 'active' | 'inactive',
+        organizationId: user?.organizationId || '',
+        annualFee: parseFloat(item.annualFee as string) || 0,
+        intermediateStops: item.intermediateStops ? (item.intermediateStops as string).split(',').map(stop => stop.trim()) : [],
       }));
 
       for (const route of routesToCreate) {
@@ -107,6 +110,8 @@ const Routes: React.FC = () => {
     'startPoint',
     'endPoint',
     'distance',
+    'annualFee',
+    'intermediateStops',
     'status'
   ];
 

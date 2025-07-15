@@ -84,7 +84,15 @@ const SignUpModal: React.FC<SignUpModalProps> = ({ isOpen, onClose }) => {
       }
       
       // For admin and super_admin roles, branchId can be empty
-      const { error } = await signUp(email, password, fullName, branchId || '', role);
+      const organizationId = state.user?.organizationId || '';
+      if (!organizationId) {
+        toast.error('Unable to determine organization. Please contact support.');
+        setLoading(false);
+        isSigningUpRef.current = false;
+        return;
+      }
+
+      const { error } = await signUp(email, password, fullName, branchId || '', organizationId, role);
       if (error) {
         toast.error(error.message);
       } else {

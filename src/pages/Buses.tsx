@@ -97,6 +97,7 @@ const Buses: React.FC = () => {
           capacity: parseInt(row.capacity) || 0,
           assignedRoutes: row.assignedRoutes ? row.assignedRoutes.split(',').map((s: string) => s.trim()) : [],
           branchId: row.branchId || null,
+          organizationId: user?.organizationId || '',
           maintenanceStatus: (row.maintenanceStatus as 'good' | 'needs_service' | 'in_service') || 'good',
           lastMaintenance: row.lastMaintenance ? `${row.lastMaintenance}T00:00:00Z` : undefined,
           nextMaintenance: row.nextMaintenance ? `${row.nextMaintenance}T00:00:00Z` : undefined,

@@ -11,7 +11,7 @@ import InstallmentPaymentForm from '../components/Forms/InstallmentPaymentForm';
 import StudentTransactions from '../components/StudentTransactions';
 import CSVUpload from '../components/Forms/CSVUpload';
 import { useToast } from '../hooks/use-toast';
-import { calculateDistanceBasedFee } from '../lib/utils';
+import { calculateDistanceBasedFee, formatClassName } from '../lib/utils';
 import jsPDF from 'jspdf';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
@@ -233,6 +233,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
           assignedBusId: studentData.assignedBusId as string || null,
           branchId: studentData.branchId as string || null,
           feeSlabId: studentData.feeSlabId as string || null,
+          organizationId: user?.organizationId || '',
           status: (studentData.status as 'active' | 'inactive') || 'active',
           annualFee: parseFloat(studentData.annualFee as string) || 0,
           totalPaid: 0,
@@ -401,12 +402,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
     // Always include basic info
     studentDetailsRows.push({
       left: 'Student ID:', leftValue: student.studentId,
-      right: 'Class:', rightValue:
-        student.class === 'junior inter'
-          ? 'Jr. Inter'
-          : student.class === 'senior inter'
-          ? 'Sr. Inter'
-          : student.class || ''
+      right: 'Class:', rightValue: formatClassName(student.class)
     });
     
     studentDetailsRows.push({
@@ -682,11 +678,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
           : value === 'senior inter' ? 'bg-indigo-100 text-indigo-800'
           : 'bg-blue-100 text-blue-800'
         }`}>
-          {value === 'junior inter'
-            ? 'Jr. Inter'
-            : value === 'senior inter'
-            ? 'Sr. Inter'
-            : value.charAt(0).toUpperCase() + value.slice(1)}
+          {formatClassName(value)}
         </span>
       )
     },

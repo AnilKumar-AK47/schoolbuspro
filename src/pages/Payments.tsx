@@ -8,7 +8,7 @@ import PaymentForm from '../components/Forms/PaymentForm';
 import jsPDF from 'jspdf';
 import * as RadixSelect from '@radix-ui/react-select';
 import { ChevronDownIcon, CheckIcon } from '@radix-ui/react-icons';
-import { calculateDistanceBasedFee } from '../lib/utils';
+import { calculateDistanceBasedFee, formatClassName } from '../lib/utils';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import CustomButton from '@/components/ui/CustomButton';
@@ -230,12 +230,7 @@ const Payments: React.FC = () => {
       // Always include basic info
       studentDetailsRows.push({
         left: 'Student ID:', leftValue: student.studentId,
-        right: 'Class:', rightValue:
-          student.class === 'junior inter'
-            ? 'Jr. Inter'
-            : student.class === 'senior inter'
-            ? 'Sr. Inter'
-            : student.class || ''
+        right: 'Class:', rightValue: formatClassName(student.class)
       });
       
       studentDetailsRows.push({
