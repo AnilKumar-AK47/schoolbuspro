@@ -8,7 +8,7 @@ interface AuthContextType {
   profile: UserProfile | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<AuthResponse>;
-  signUp: (email: string, password: string, fullName: string, branchId: string, role?: string) => Promise<AuthResponse>;
+  signUp: (email: string, password: string, fullName: string, branchId: string, organizationId: string, role?: string) => Promise<AuthResponse>;
   signOut: () => Promise<{ error: AuthError | null }>;
   isAuthenticated: boolean;
 }

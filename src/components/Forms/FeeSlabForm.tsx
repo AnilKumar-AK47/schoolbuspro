@@ -51,6 +51,7 @@ const FeeSlabForm: React.FC<FeeSlabFormProps> = ({ slab, onClose, onCancel }) =>
         minDistance: formData.min_distance,
         maxDistance: formData.max_distance,
         annualFee: formData.annual_fee,
+        organizationId: profile?.organizationId || '',
       };
 
       if (slab) {

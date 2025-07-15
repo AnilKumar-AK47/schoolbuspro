@@ -8,7 +8,8 @@ import {
   CreditCard, 
   FileText,
   Building2,
-  UserCog
+  UserCog,
+  Building
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useAuthContext } from '../Auth/AuthContext';
@@ -25,6 +26,12 @@ const Sidebar: React.FC = memo(() => {
       icon: LayoutDashboard,
       roles: ['super_admin', 'admin', 'branch_manager', 'parent_student'],
     },
+    // {
+    //   name: 'Organizations',
+    //   href: '/organizations',
+    //   icon: Building,
+    //   roles: ['super_admin'],
+    // },
     {
       name: 'Students',
       href: '/students',

@@ -98,6 +98,7 @@ const Branches: React.FC = () => {
           city: row.city,
           state: row.state,
           pincode: row.pincode,
+          organizationId: user?.organizationId || '',
           status: (row.status as 'active' | 'inactive') || 'active',
         };
 

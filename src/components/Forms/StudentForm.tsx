@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useDatabase } from '../../hooks/useDatabase';
 import { Student } from '../../types';
 import CustomButton from '../ui/CustomButton';
@@ -14,7 +14,16 @@ interface StudentFormProps {
 }
 
 const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
-  const { routes, buses, branches, feeSlabs, createStudent, updateStudent } = useDatabase();
+  const {
+    routes,
+    buses,
+    branches,
+    feeSlabs,
+    createStudent,
+    updateStudent,
+    checkStudentIdExists,
+    generateUniqueStudentId
+  } = useDatabase();
   const { toast } = useToast();
   const { profile } = useAuthContext();
 
@@ -39,6 +48,8 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
   });
 
   const [loading, setLoading] = useState(false);
+  const [studentIdError, setStudentIdError] = useState('');
+  const [isCheckingStudentId, setIsCheckingStudentId] = useState(false);
 
   useEffect(() => {
     if (student) {
@@ -91,6 +102,41 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
     return 0;
   };
   const [formReady, setFormReady] = useState(false);
+
+  // Real-time validation for student ID
+  const validateStudentIdRealTime = useCallback(async (studentId: string, branchId: string) => {
+    if (!studentId.trim() || !branchId || student) {
+      setStudentIdError('');
+      return;
+    }
+
+    setIsCheckingStudentId(true);
+    try {
+      const exists = await checkStudentIdExists(studentId.trim(), branchId);
+      if (exists) {
+        setStudentIdError('Student ID already exists in this branch');
+      } else {
+        setStudentIdError('');
+      }
+    } catch (error) {
+      console.error('Error checking student ID:', error);
+      setStudentIdError('');
+    } finally {
+      setIsCheckingStudentId(false);
+    }
+  }, [checkStudentIdExists, student]);
+
+  // Effect for real-time student ID validation
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (formData.studentId && formData.branchId && !student) {
+        validateStudentIdRealTime(formData.studentId, formData.branchId);
+      }
+    }, 500); // Debounce for 500ms
+
+    return () => clearTimeout(timeoutId);
+  }, [formData.studentId, formData.branchId, student, validateStudentIdRealTime]);
+
   useEffect(() => {
     if (student) {
       setFormData({
@@ -126,6 +172,49 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
     }
   }, [student, profile]);
 
+  const validateStudentId = async () => {
+    if (!student && formData.branchId && formData.studentId.trim()) {
+      const exists = await checkStudentIdExists(formData.studentId.trim(), formData.branchId);
+      if (exists) {
+        toast({
+          title: "Duplicate Student ID",
+          description: `Student ID "${formData.studentId}" already exists in this branch. Please use a different Student ID.`,
+          variant: "destructive",
+        });
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const handleGenerateUniqueId = async () => {
+    if (!formData.branchId) {
+      toast({
+        title: "Branch Required",
+        description: "Please select a branch first to generate a unique Student ID.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const uniqueId = await generateUniqueStudentId(formData.branchId, formData.studentId.trim() || undefined);
+      setFormData(prev => ({ ...prev, studentId: uniqueId }));
+      setStudentIdError(''); // Clear any existing error
+      toast({
+        title: "Success",
+        description: `Generated unique Student ID: ${uniqueId}`,
+      });
+    } catch (error) {
+      console.error('Error generating unique ID:', error);
+      toast({
+        title: "Error",
+        description: "Failed to generate unique Student ID",
+        variant: "destructive",
+      });
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (profile?.role === 'admin') {
@@ -136,6 +225,22 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
       });
       return;
     }
+
+    // Check for student ID error
+    if (studentIdError) {
+      toast({
+        title: "Invalid Student ID",
+        description: studentIdError,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Validate student ID for new students
+    if (!student && !(await validateStudentId())) {
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -161,6 +266,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
         assignedRouteId: formData.assignedRouteId || null,
         assignedBusId: formData.assignedBusId || null,
         branchId: formData.branchId || null,
+        organizationId: profile?.organizationId || '',
         annualFee,
         totalPaid: student?.totalPaid || 0,
         pendingBalance: student?.pendingBalance || annualFee,
@@ -183,11 +289,28 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
       }
 
       onClose();
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error saving student:', error);
+
+      // Handle specific error cases
+      let errorMessage = "Failed to save student";
+
+      if (error && typeof error === 'object' && 'code' in error && error.code === '23505') {
+        if ('message' in error && typeof error.message === 'string') {
+          if (error.message.includes('students_branch_id_student_id_key') ||
+              error.message.includes('students_student_id_branch_id_unique')) {
+            errorMessage = `Student ID "${formData.studentId}" already exists in this branch. Please use a different Student ID.`;
+          } else {
+            errorMessage = "A student with this information already exists.";
+          }
+        }
+      } else if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
+        errorMessage = error.message;
+      }
+
       toast({
         title: "Error",
-        description: "Failed to save student",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -264,16 +387,31 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
           <label htmlFor="studentId" className="block text-sm font-medium text-claude-700 mb-1">
             Student ID *
           </label>
-          <input
-            type="text"
-            id="studentId"
-            name="studentId"
-            required
-            className="input-field"
-            value={formData.studentId}
-            onChange={handleChange}
-            placeholder="Enter student ID"
-          />
+          <div className="relative">
+            <input
+              type="text"
+              id="studentId"
+              name="studentId"
+              required
+              className={`input-field ${studentIdError ? 'border-red-500 focus:border-red-500' : ''} ${isCheckingStudentId ? 'pr-8' : ''}`}
+              value={formData.studentId}
+              onChange={handleChange}
+              placeholder="Enter student ID"
+            />
+            {isCheckingStudentId && (
+              <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
+              </div>
+            )}
+          </div>
+          {studentIdError && (
+            <p className="text-red-500 text-xs mt-1">{studentIdError}</p>
+          )}
+          {!student && (
+            <p className="text-xs text-gray-500 mt-1">
+              Student ID must be unique within a branch
+            </p>
+          )}
         </div>
 
         <div>

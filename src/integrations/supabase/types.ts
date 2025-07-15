@@ -9,6 +9,72 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      organizations: {
+        Row: {
+          id: string
+          name: string
+          slug: string
+          description: string | null
+          address: string | null
+          contact_person: string | null
+          contact_email: string | null
+          contact_phone: string | null
+          city: string | null
+          state: string | null
+          pincode: string | null
+          logo_url: string | null
+          website: string | null
+          status: string
+          subscription_plan: string
+          max_branches: number
+          max_students: number
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          id?: string
+          name: string
+          slug: string
+          description?: string | null
+          address?: string | null
+          contact_person?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          city?: string | null
+          state?: string | null
+          pincode?: string | null
+          logo_url?: string | null
+          website?: string | null
+          status?: string
+          subscription_plan?: string
+          max_branches?: number
+          max_students?: number
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          id?: string
+          name?: string
+          slug?: string
+          description?: string | null
+          address?: string | null
+          contact_person?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          city?: string | null
+          state?: string | null
+          pincode?: string | null
+          logo_url?: string | null
+          website?: string | null
+          status?: string
+          subscription_plan?: string
+          max_branches?: number
+          max_students?: number
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       branches: {
         Row: {
           address: string
@@ -21,6 +87,7 @@ export type Database = {
           id: string
           manager_id: string | null
           name: string
+          organization_id: string
           pincode: string
           state: string
           status: string
@@ -37,6 +104,7 @@ export type Database = {
           id?: string
           manager_id?: string | null
           name: string
+          organization_id: string
           pincode: string
           state: string
           status?: string
@@ -73,6 +141,7 @@ export type Database = {
           last_maintenance: string | null
           maintenance_status: string
           next_maintenance: string | null
+          organization_id: string
           status: string
           updated_at: string | null
         }
@@ -88,6 +157,7 @@ export type Database = {
           last_maintenance?: string | null
           maintenance_status?: string
           next_maintenance?: string | null
+          organization_id: string
           status?: string
           updated_at?: string | null
         }
@@ -103,6 +173,7 @@ export type Database = {
           last_maintenance?: string | null
           maintenance_status?: string
           next_maintenance?: string | null
+          organization_id?: string
           status?: string
           updated_at?: string | null
         }
@@ -114,6 +185,13 @@ export type Database = {
             referencedRelation: "branches"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "buses_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       payments: {
@@ -122,6 +200,7 @@ export type Database = {
           created_at: string | null
           description: string | null
           id: string
+          organization_id: string
           payment_date: string
           payment_method: string
           annual_fee: number
@@ -137,6 +216,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           id?: string
+          organization_id: string
           payment_date: string
           payment_method: string
           annual_fee?: number
@@ -152,6 +232,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           id?: string
+          organization_id?: string
           payment_date?: string
           payment_method?: string
           annual_fee?: number
@@ -163,6 +244,13 @@ export type Database = {
           receipt_number?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "payments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "payments_route_id_fkey"
             columns: ["route_id"]
@@ -186,6 +274,7 @@ export type Database = {
           email: string
           full_name: string
           id: string
+          organization_id: string
           phone: string | null
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string | null
@@ -196,6 +285,7 @@ export type Database = {
           email: string
           full_name: string
           id: string
+          organization_id: string
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
@@ -206,6 +296,7 @@ export type Database = {
           email?: string
           full_name?: string
           id?: string
+          organization_id?: string
           phone?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
@@ -216,6 +307,13 @@ export type Database = {
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -295,6 +393,7 @@ export type Database = {
           end_point: string
           id: string
           name: string
+          organization_id: string
           route_id: string
           start_point: string
           status: string
@@ -307,6 +406,7 @@ export type Database = {
           end_point: string
           id?: string
           name: string
+          organization_id: string
           route_id: string
           start_point: string
           status?: string
@@ -319,6 +419,7 @@ export type Database = {
           end_point?: string
           id?: string
           name?: string
+          organization_id?: string
           route_id?: string
           start_point?: string
           status?: string
@@ -330,6 +431,13 @@ export type Database = {
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routes_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -345,6 +453,7 @@ export type Database = {
           emergency_contact: Json
           full_name: string
           id: string
+          organization_id: string
           pending_balance: number
           phone: string
           annual_fee: number
@@ -365,6 +474,7 @@ export type Database = {
           emergency_contact: Json
           full_name: string
           id?: string
+          organization_id: string
           pending_balance?: number
           phone: string
           annual_fee?: number
@@ -385,6 +495,7 @@ export type Database = {
           emergency_contact?: Json
           full_name?: string
           id?: string
+          organization_id?: string
           pending_balance?: number
           phone?: string
           annual_fee?: number
@@ -417,6 +528,13 @@ export type Database = {
             referencedRelation: "branches"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "students_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
         ]
       }
       
@@ -426,20 +544,31 @@ export type Database = {
           min_distance: number;
           max_distance: number;
           annual_fee: number;
+          organization_id: string;
         }
         Insert: {
           id?: string;
           min_distance: number;
           max_distance: number;
           annual_fee: number;
+          organization_id: string;
         }
         Update: {
           id?: string;
           min_distance?: number;
           max_distance?: number;
           annual_fee?: number;
+          organization_id?: string;
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "fee_slabs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

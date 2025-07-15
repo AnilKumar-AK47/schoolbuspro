@@ -72,6 +72,7 @@ const BranchForm: React.FC<BranchFormProps> = ({ branch, onClose }) => {
         city: formData.city,
         state: formData.state,
         pincode: formData.pincode,
+        organizationId: profile?.organizationId || '',
         status: formData.status,
       };
 

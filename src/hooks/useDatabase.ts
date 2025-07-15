@@ -160,6 +160,8 @@ export const useDatabase = () => {
     createStudent: createStudentMutation.mutateAsync,
     updateStudent: updateStudentMutation.mutateAsync,
     deleteStudent: deleteStudentMutation.mutateAsync,
+    checkStudentIdExists: studentsService.checkStudentIdExists,
+    generateUniqueStudentId: studentsService.generateUniqueStudentId,
 
     // Routes
     routes: routesQuery.data || [],

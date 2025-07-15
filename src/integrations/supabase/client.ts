@@ -5,5 +5,14 @@ import type { Database } from './types';
 const SUPABASE_URL = "https://rmjwtruvfgddcubonjlz.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtand0cnV2ZmdkZGN1Ym9uamx6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDk5MDg1MjgsImV4cCI6MjA2NTQ4NDUyOH0.R1TFg30_nYqQ0jdGRrRUjKOdd9I4gE1fpUzQa8CJrzM";
 
+if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
+  throw new Error('Missing Supabase environment variables');
+}
 
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: true
+  }
+});
