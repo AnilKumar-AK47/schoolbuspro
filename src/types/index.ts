@@ -56,9 +56,8 @@ export interface Route {
   routeId: string;
   startPoint: string;
   endPoint: string;
-  annualFee: number;
+  // annualFee: number;
   distance?: number;
-  intermediateStops: string[];
   branchId?: string | null;
   organizationId: string; // ✅ NEW FIELD
   status: 'active' | 'inactive';

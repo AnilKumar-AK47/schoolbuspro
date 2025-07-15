@@ -25,8 +25,6 @@ const RouteForm: React.FC<RouteFormProps> = ({ route, onClose }) => {
     distance: 0,
     status: 'active' as 'active' | 'inactive',
     branchId: '',
-    annualFee: 0,
-    intermediateStops: [] as string[],
   });
 
   const [loading, setLoading] = useState(false);
@@ -42,8 +40,6 @@ const RouteForm: React.FC<RouteFormProps> = ({ route, onClose }) => {
         distance: route.distance || 0,
         status: route.status,
         branchId: route.branchId || '',
-        annualFee: route.annualFee || 0,
-        intermediateStops: route.intermediateStops || [],
       });
     } else {
       // For new routes, auto-set branch for branch managers
@@ -105,8 +101,6 @@ const RouteForm: React.FC<RouteFormProps> = ({ route, onClose }) => {
         status: formData.status,
         branchId: formData.branchId || null,
         organizationId: profile?.organizationId || '',
-        annualFee: formData.annualFee || 0,
-        intermediateStops: formData.intermediateStops || [],
       };
 
       if (route) {
@@ -140,16 +134,16 @@ const RouteForm: React.FC<RouteFormProps> = ({ route, onClose }) => {
     const { name, value } = e.target;
     const newFormData = {
       ...formData,
-      [name]: name === 'distance' || name === 'annualFee' ? parseFloat(value) || 0 : value
+      [name]: name === 'distance' ? parseFloat(value) || 0 : value
     };
-    
+
     setFormData(newFormData);
 
     // Validate route ID when it changes or when branch changes
     if (name === 'routeId' || name === 'branchId') {
       const routeIdToCheck = name === 'routeId' ? value : newFormData.routeId;
       const branchIdToCheck = name === 'branchId' ? value : newFormData.branchId;
-      
+
       if (routeIdToCheck && branchIdToCheck) {
         validateRouteId(routeIdToCheck, branchIdToCheck);
       } else if (!routeIdToCheck) {
@@ -256,42 +250,7 @@ const RouteForm: React.FC<RouteFormProps> = ({ route, onClose }) => {
           />
         </div>
 
-        <div>
-          <label htmlFor="annualFee" className="block text-sm font-medium text-claude-700 mb-1">
-            Annual Fee (₹)
-          </label>
-          <input
-            type="number"
-            id="annualFee"
-            name="annualFee"
-            min="0"
-            className="input-field"
-            value={formData.annualFee}
-            onChange={handleChange}
-            placeholder="Enter annual fee"
-          />
-        </div>
 
-        <div>
-          <label htmlFor="intermediateStops" className="block text-sm font-medium text-claude-700 mb-1">
-            Intermediate Stops (comma-separated)
-          </label>
-          <input
-            type="text"
-            id="intermediateStops"
-            name="intermediateStops"
-            className="input-field"
-            value={formData.intermediateStops.join(', ')}
-            onChange={(e) => {
-              const stops = e.target.value.split(',').map(stop => stop.trim()).filter(Boolean);
-              setFormData(prev => ({
-                ...prev,
-                intermediateStops: stops
-              }));
-            }}
-            placeholder="Enter stops separated by commas"
-          />
-        </div>
 
         <div>
           <label htmlFor="branchId" className="block text-sm font-medium text-claude-700 mb-1">
