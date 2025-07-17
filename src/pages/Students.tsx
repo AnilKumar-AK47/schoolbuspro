@@ -887,9 +887,9 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="h-full flex flex-col space-y-6 overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-shrink-0">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Students</h1>
           <p className="text-gray-600 mt-1">Manage student information and route assignments</p>
@@ -908,7 +908,7 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
         </div>
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 p-4">
+      <div className="bg-white rounded-lg border border-gray-200 p-4 flex-shrink-0">
       <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 xl:grid-cols-${user?.role === 'admin' || user?.role === 'super_admin' ? '6' : '5'} gap-4`}>
         {/* <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 xl:grid-cols-${user?.role === 'admin' || user?.role === 'super_admin' ? '6' : '5'} gap-4`}> */}
           <div className="relative">
@@ -1157,14 +1157,17 @@ const getAnnualFeeFromFeeSlab = (student: Student) => {
         </div>
       </div>
 
-      <DataTable
-        data={exportStudents}
-        columns={columns}
-        emptyMessage="No students found"
-        downloadFilename="students"
-        showDownload={true}
-        pageSize={25}
-      />
+      <div className="flex-1 min-h-0">
+        <DataTable
+          data={exportStudents}
+          columns={columns}
+          emptyMessage="No students found"
+          downloadFilename="students"
+          showDownload={true}
+          pageSize={25}
+          maxHeight="h-[360px]"
+        />
+      </div>
 
       <Modal
         isOpen={isModalOpen}

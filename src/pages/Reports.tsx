@@ -329,9 +329,9 @@ const Reports: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="h-full flex flex-col space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-shrink-0">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Reports</h1>
           <p className="text-gray-600 mt-1">Generate and download comprehensive reports</p>
@@ -343,7 +343,7 @@ const Reports: React.FC = () => {
       </div>
 
       {/* Report Type Selector */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+      <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm flex-shrink-0">
         <div className="flex flex-wrap gap-4 items-center">
           <div className="flex space-x-2">
             <CustomButton
@@ -467,49 +467,55 @@ const Reports: React.FC = () => {
       )}
 
       {/* Report Data */}
-      <div>
+      <div className="flex-1 min-h-0">
         {reportType === 'students' && (
-          <div>
-            <div className="mb-4">
+          <div className="h-full flex flex-col">
+            <div className="mb-4 flex-shrink-0">
               <h2 className="text-xl font-semibold text-gray-900">Students Report</h2>
               <p className="text-gray-600">Complete list of all students with their route assignments and payment status</p>
             </div>
-            <DataTable
-              data={studentReport}
-              columns={studentColumns}
-              emptyMessage="No students found"
-              pageSize={25}
-            />
+            <div className="flex-1 min-h-0">
+              <DataTable
+                data={studentReport}
+                columns={studentColumns}
+                emptyMessage="No students found"
+                pageSize={25}
+              />
+            </div>
           </div>
         )}
 
         {reportType === 'payments' && (
-          <div>
-            <div className="mb-4">
+          <div className="h-full flex flex-col">
+            <div className="mb-4 flex-shrink-0">
               <h2 className="text-xl font-semibold text-gray-900">Payments Report</h2>
               <p className="text-gray-600">
                 Payment transactions from {new Date(dateRange.from).toLocaleDateString()} to {new Date(dateRange.to).toLocaleDateString()}
               </p>
             </div>
-            <DataTable
-              data={paymentReport}
-              columns={paymentColumns}
-              emptyMessage="No payments found for the selected date range"
-            />
+            <div className="flex-1 min-h-0">
+              <DataTable
+                data={paymentReport}
+                columns={paymentColumns}
+                emptyMessage="No payments found for the selected date range"
+              />
+            </div>
           </div>
         )}
 
         {reportType === 'monthly-plans' && (
-          <div>
-            <div className="mb-4">
+          <div className="h-full flex flex-col">
+            <div className="mb-4 flex-shrink-0">
               <h2 className="text-xl font-semibold text-gray-900">Monthly Plans Report</h2>
               <p className="text-gray-600">Detailed monthly plan breakdown for each student showing route changes and fees</p>
             </div>
-            <DataTable
-              data={monthlyPlansReport}
-              columns={monthlyPlansColumns}
-              emptyMessage="No monthly plans found"
-            />
+            <div className="flex-1 min-h-0">
+              <DataTable
+                data={monthlyPlansReport}
+                columns={monthlyPlansColumns}
+                emptyMessage="No monthly plans found"
+              />
+            </div>
           </div>
         )}
 

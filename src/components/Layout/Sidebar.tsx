@@ -92,9 +92,9 @@ const Sidebar: React.FC = memo(() => {
   // Show loading state if auth is still loading
   if (authLoading || !user) {
     return (
-      <div className="flex flex-col w-64 bg-white border-r border-claude-200 h-full">
+      <div className="flex flex-col w-64 bg-white border-r border-gray-200 h-full overflow-hidden">
         {/* Logo */}
-        <div className="flex items-center justify-center h-16 border-b border-claude-200 bg-primary-600">
+        <div className="flex items-center justify-center h-16 border-b border-gray-200 bg-primary-600 flex-shrink-0">
           <div className="flex items-center space-x-2">
             <Bus className="h-8 w-8 text-white" />
             <span className="text-xl font-bold text-white">SchoolBus Pro</span>
@@ -102,24 +102,24 @@ const Sidebar: React.FC = memo(() => {
         </div>
 
         {/* Loading Navigation */}
-        <nav className="flex-1 px-4 py-6 space-y-2">
+        <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
           {navigationItems.slice(0, 3).map((item, index) => (
-            <div key={index} className="flex items-center px-4 py-3 text-claude-400">
-              <div className="h-5 w-5 mr-3 bg-claude-200 rounded animate-pulse"></div>
-              <div className="h-4 bg-claude-200 rounded animate-pulse flex-1"></div>
+            <div key={index} className="flex items-center px-4 py-3 text-gray-400">
+              <div className="h-5 w-5 mr-3 bg-gray-200 rounded animate-pulse"></div>
+              <div className="h-4 bg-gray-200 rounded animate-pulse flex-1"></div>
             </div>
           ))}
         </nav>
 
         {/* Loading User Info */}
-        <div className="p-4 border-t border-claude-200">
+        <div className="p-4 border-t border-gray-200 flex-shrink-0">
           <div className="flex items-center">
             <div className="flex-shrink-0">
-              <div className="w-8 h-8 bg-claude-200 rounded-full animate-pulse"></div>
+              <div className="w-8 h-8 bg-gray-200 rounded-full animate-pulse"></div>
             </div>
             <div className="ml-3 flex-1">
-              <div className="h-4 bg-claude-200 rounded animate-pulse mb-1"></div>
-              <div className="h-3 bg-claude-200 rounded animate-pulse w-16"></div>
+              <div className="h-4 bg-gray-200 rounded animate-pulse mb-1"></div>
+              <div className="h-3 bg-gray-200 rounded animate-pulse w-16"></div>
             </div>
           </div>
         </div>
@@ -128,9 +128,9 @@ const Sidebar: React.FC = memo(() => {
   }
 
   return (
-    <div className="flex flex-col w-64 bg-white border-r border-claude-200 h-full">
+    <div className="flex flex-col w-64 bg-white border-r border-gray-200 h-full overflow-hidden">
       {/* Logo */}
-      <div className="flex items-center justify-center h-16 border-b border-claude-200 bg-primary-600">
+      <div className="flex items-center justify-center h-16 border-b border-gray-200 bg-primary-600 flex-shrink-0">
         <div className="flex items-center space-x-2">
           <Bus className="h-8 w-8 text-white" />
           <span className="text-xl font-bold text-white">SchoolBus Pro</span>
@@ -138,7 +138,7 @@ const Sidebar: React.FC = memo(() => {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-4 py-6 space-y-2">
+      <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
         {filteredItems.map((item) => (
           <NavLink
             key={item.name}
@@ -154,7 +154,7 @@ const Sidebar: React.FC = memo(() => {
       </nav>
 
       {/* User Info */}
-      <div className="p-4 border-t border-claude-200">
+      <div className="p-4 border-t border-gray-200 flex-shrink-0">
         <div className="flex items-center">
           <div className="flex-shrink-0">
             <div className="w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center">
@@ -164,10 +164,10 @@ const Sidebar: React.FC = memo(() => {
             </div>
           </div>
           <div className="ml-3">
-            <p className="text-sm font-medium text-claude-900">{user?.fullName || 'Loading...'}</p>
-            <p className="text-xs text-claude-500 capitalize">{user?.role || 'loading'}</p>
+            <p className="text-sm font-medium text-gray-900">{user?.fullName || 'Loading...'}</p>
+            <p className="text-xs text-gray-500 capitalize">{user?.role || 'loading'}</p>
             {userBranchName && (
-              <p className="text-xs text-claude-500 mt-0.5">
+              <p className="text-xs text-gray-500 mt-0.5">
                 {userBranchName}
               </p>
             )}

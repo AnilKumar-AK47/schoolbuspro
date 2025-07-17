@@ -188,6 +188,7 @@ export type FeeSlab = {
   maxDistance: number;
   annualFee: number;
   organizationId: string; // ✅ NEW FIELD
+  class?: string[] | null; // ✅ NEW FIELD - Array of class names this fee slab applies to
 };
 
 

@@ -208,9 +208,9 @@ const Routes: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="h-full flex flex-col space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-shrink-0">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Routes</h1>
           <p className="text-gray-600 mt-1">Manage bus routes and pricing</p>
@@ -230,7 +230,7 @@ const Routes: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-lg border border-gray-200 p-4">
+      <div className="bg-white rounded-lg border border-gray-200 p-4 flex-shrink-0">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -303,14 +303,16 @@ const Routes: React.FC = () => {
       </div>
 
       {/* Routes Table */}
-      <DataTable
-        data={filteredRoutes}
-        columns={columns}
-        emptyMessage="No routes found"
-        downloadFilename="routes"
-        showDownload={true}
-        pageSize={25}
-      />
+      <div className="flex-1 min-h-0">
+        <DataTable
+          data={filteredRoutes}
+          columns={columns}
+          emptyMessage="No routes found"
+          downloadFilename="routes"
+          showDownload={true}
+          pageSize={25}
+        />
+      </div>
 
       {/* Add/Edit Route Modal */}
       <Modal

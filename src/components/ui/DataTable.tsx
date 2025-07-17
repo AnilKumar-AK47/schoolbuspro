@@ -32,6 +32,7 @@ interface DataTableProps<T> {
   showPagination?: boolean;
   downloadFilename?: string;
   showDownload?: boolean;
+  maxHeight?: string;
 }
 
 function DataTable<T extends object>({
@@ -45,6 +46,7 @@ function DataTable<T extends object>({
   showPagination = true,
   downloadFilename = 'data',
   showDownload = true,
+  maxHeight = 'max-h-[270px]',
 }: DataTableProps<T>) {
   const [currentPage, setCurrentPage] = useState(1);
   const [sortConfig, setSortConfig] = useState<{
@@ -172,35 +174,37 @@ function DataTable<T extends object>({
         </div>
       )}
 
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader className="bg-gradient-to-r from-gray-50 to-gray-100">
-            <TableRow className="border-b border-gray-200">
-              {columns.map((column, index) => (
-                <TableHead
-                  key={index}
-                  className={cn(
-                    "px-6 py-4 text-left text-sm font-semibold text-gray-900 border-r border-gray-200 last:border-r-0",
-                    column.sortable && "cursor-pointer hover:bg-gray-100 select-none transition-colors",
-                    column.className
-                  )}
-                  onClick={() => column.sortable && handleSort(column.key as string)}
-                >
-                  <div className="flex items-center justify-between">
-                    <span>{column.header}</span>
-                    {column.sortable && (
-                      <div className="ml-2">
-                        {getSortIcon(column.key as string)}
-                      </div>
+      <div className="bg-white shadow-sm">
+        <div className={`${maxHeight} overflow-y-auto`}>
+        {/* <div className=" h-full"> */}
+          <Table>
+            <TableHeader className="bg-gradient-to-r from-gray-50 to-gray-100 sticky top-0 z-10">
+              <TableRow className="border-b border-gray-200">
+                {columns.map((column, index) => (
+                  <TableHead
+                    key={index}
+                    className={cn(
+                      "px-6 py-4 text-left text-sm font-semibold text-gray-900 border-r border-gray-200 last:border-r-0",
+                      column.sortable && "cursor-pointer hover:bg-gray-100 select-none transition-colors",
+                      column.className
                     )}
-                  </div>
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {paginatedData.map((row, rowIndex) => (
-              <TableRow
+                    onClick={() => column.sortable && handleSort(column.key as string)}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span>{column.header}</span>
+                      {column.sortable && (
+                        <div className="ml-2">
+                          {getSortIcon(column.key as string)}
+                        </div>
+                      )}
+                    </div>
+                  </TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {paginatedData.map((row, rowIndex) => (
+                 <TableRow
                 key={startIndex + rowIndex}
                 className={cn(
                   "border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-25 hover:to-purple-25 transition-all duration-200",
@@ -209,35 +213,37 @@ function DataTable<T extends object>({
                 )}
                 onClick={() => onRowClick?.(row, startIndex + rowIndex)}
               >
-                {columns.map((column, colIndex) => {
-                  const value = typeof column.key === 'string' && column.key.includes('.') 
-                    ? column.key.split('.').reduce((obj, key) => obj?.[key], row)
-                    : row[column.key as keyof T];
-                  
-                  return (
-                    <TableCell
-                      key={colIndex}
-                      className={cn(
-                        "px-6 py-4 text-sm border-r border-gray-100 last:border-r-0",
-                        column.className
-                      )}
-                    >
-                      {column.render ? column.render(value, row, startIndex + rowIndex) : (
-                        <span className="text-gray-700">{value}</span>
-                      )}
-                    </TableCell>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                  {columns.map((column, colIndex) => {
+                    const value = typeof column.key === 'string' && column.key.includes('.')
+                      ? column.key.split('.').reduce((obj, key) => obj?.[key], row)
+                      : row[column.key as keyof T];
+
+                    return (
+                      <TableCell
+                        key={colIndex}
+                        className={cn(
+                          "px-6 py-4 text-sm border-r border-gray-100 last:border-r-0",
+                          column.className
+                        )}
+                      >
+                        {column.render ? column.render(value, row, startIndex + rowIndex) : (
+                          <span className="text-gray-700">{value}</span>
+                        )}
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       </div>
+      {/* </div> */}
 
       {showPagination && totalPages > 1 && (
-        <div className="border-t border-gray-200 bg-gray-50 px-6 py-4">
+        <div className="border-t border-gray-200 bg-gray-50 px-3 py-4">
           <div className="flex items-center justify-between">
-            <div className="text-sm text-gray-600">
+            <div className="text-sm whitespace-nowrap text-gray-600">
               <span className="font-medium">
                 Showing {startIndex + 1} to {Math.min(startIndex + pageSize, data.length)} of {data.length} results
               </span>

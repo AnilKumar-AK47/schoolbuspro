@@ -363,6 +363,38 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
   }, [buses, formData.assignedRouteId, formData.assignedBusId]);  // const availableBuses = getAvailableBuses();
   const selectedFeeSlab = getSelectedFeeSlab();
 
+  // Filter fee slabs based on selected class
+  const getFilteredFeeSlabs = () => {
+    const selectedClass = formData.class;
+    const isInterClass = selectedClass === 'junior inter' || selectedClass === 'senior inter';
+
+    if (isInterClass) {
+      // For Junior Inter and Senior Inter, show only slabs that include these classes
+      // This should be the 0-20km fee slab with ₹16,000 annual fee
+      return feeSlabs.filter(slab => {
+        // If class array is null, it applies to all classes (legacy slabs)
+        if (!slab.class) {
+          // For legacy slabs without class restrictions, use the old logic
+          return slab.minDistance === 0 && slab.maxDistance === 20;
+        }
+        // For new slabs with class restrictions, check if the selected class is included
+        return slab.class.includes(selectedClass);
+      });
+    } else {
+      // For Play class to Class 10, show slabs that include these classes
+      return feeSlabs.filter(slab => {
+        // If class array is null, it applies to all classes (legacy slabs)
+        if (!slab.class) {
+          // For legacy slabs without class restrictions, exclude the 0-20km one for inter classes
+          return !(slab.minDistance === 0 && slab.maxDistance === 20);
+        }
+        // For new slabs with class restrictions, check if the selected class is included
+        return slab.class.includes(selectedClass);
+      });
+    }
+  };
+
+  const filteredFeeSlabs = getFilteredFeeSlabs();
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -420,12 +452,20 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
           </label>
           <RadixSelect.Root
             value={formData.class}
-            onValueChange={value =>
+            onValueChange={value => {
+              const newClass = value as Student['class'];
+              const isNewClassInter = newClass === 'junior inter' || newClass === 'senior inter';
+              const isCurrentClassInter = formData.class === 'junior inter' || formData.class === 'senior inter';
+
+              // Clear fee slab if switching between inter and non-inter classes
+              const shouldClearFeeSlab = isNewClassInter !== isCurrentClassInter;
+
               setFormData(prev => ({
                 ...prev,
-                class: value as Student['class']
-              }))
-            }
+                class: newClass,
+                feeSlabId: shouldClearFeeSlab ? '' : prev.feeSlabId
+              }));
+            }}
           >
             <RadixSelect.Trigger
               className="input-field flex items-center justify-between"
@@ -892,7 +932,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
                   style={{ width: 'var(--radix-select-trigger-width)' }}
                 >
                   <RadixSelect.Viewport>
-                    {feeSlabs
+                    {filteredFeeSlabs
                       .sort((a, b) => a.minDistance - b.minDistance)
                       .map(slab => (
                         <RadixSelect.Item
@@ -901,7 +941,7 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
                           className="px-4 py-2 cursor-pointer hover:bg-blue-100 data-[state=checked]:bg-blue-200 flex items-center"
                         >
                           <RadixSelect.ItemText>
-                            {slab.minDistance} - {slab.maxDistance} km
+                            {slab.minDistance} - {slab.maxDistance} km (₹{slab.annualFee.toLocaleString()})
                           </RadixSelect.ItemText>
                           <RadixSelect.ItemIndicator className="ml-auto">
                             <CheckIcon />
@@ -914,16 +954,24 @@ const StudentForm: React.FC<StudentFormProps> = ({ student, onClose }) => {
             </RadixSelect.Root>
             {(profile?.role === 'branch_manager' || profile?.role === 'admin') && student && (
               <p className={`text-xs mt-1 ${
-                student.totalPaid && student.totalPaid > 0 
-                  ? 'text-orange-600' 
+                student.totalPaid && student.totalPaid > 0
+                  ? 'text-orange-600'
                   : 'text-gray-500'
               }`}>
-                {student.totalPaid && student.totalPaid > 0 
+                {student.totalPaid && student.totalPaid > 0
                   ? 'Fee slab cannot be changed once payments have been made'
                   : 'No payments made yet'
                 }
               </p>
             )}
+            {/* {!student && (
+              <p className="text-xs text-blue-600 mt-1">
+                {formData.class === 'junior inter' || formData.class === 'senior inter'
+                  ? 'Only 0-20km fee slab (₹16,000) is available for Inter classes'
+                  : 'Distance-based fee slabs available for this class'
+                }
+              </p>
+            )} */}
           </div>
 
         </div>

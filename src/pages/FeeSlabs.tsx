@@ -94,6 +94,33 @@ const FeeSlabs: React.FC = () => {
       )
     },
     {
+      key: 'class',
+      header: 'Applicable Classes',
+      render: (_: unknown, slab: FeeSlab) => (
+        <div className="max-w-xs">
+          {!slab.class || slab.class.length === 0 ? (
+            <span className="text-gray-500 text-sm">All Classes</span>
+          ) : (
+            <div className="flex flex-wrap gap-1">
+              {slab.class.slice(0, 3).map((className, index) => (
+                <span
+                  key={index}
+                  className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full"
+                >
+                  {className}
+                </span>
+              ))}
+              {slab.class.length > 3 && (
+                <span className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-full">
+                  +{slab.class.length - 3} more
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      )
+    },
+    {
       key: 'actions',
       header: 'Actions',
       render: (_: unknown, slab: FeeSlab) => (

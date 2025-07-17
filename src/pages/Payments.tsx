@@ -566,9 +566,9 @@ const Payments: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="h-full flex flex-col space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-shrink-0">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Payments</h1>
           <p className="text-gray-600 mt-1">Track and manage student payments</p>
@@ -582,7 +582,7 @@ const Payments: React.FC = () => {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 flex-shrink-0">
         <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-xl border border-green-200 p-6 hover:shadow-lg transition-shadow">
           <div className="flex items-center space-x-3">
             <div className="p-3 bg-green-500 rounded-lg shadow-lg">
@@ -696,7 +696,7 @@ const Payments: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
+      <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm flex-shrink-0">
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -954,12 +954,14 @@ const Payments: React.FC = () => {
       </div>
 
       {/* Payments Table */}
-      <DataTable
-        data={displayPayments}
-        columns={columns}
-        emptyMessage="No payments found"
-        pageSize={25}
-      />
+      <div className="flex-1 min-h-0">
+        <DataTable
+          data={displayPayments}
+          columns={columns}
+          emptyMessage="No payments found"
+          pageSize={25}
+        />
+      </div>
 
       {/* Add Payment Modal */}
       <Modal
