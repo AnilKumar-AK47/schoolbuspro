@@ -232,9 +232,9 @@ const Branches: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="h-full flex flex-col space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-shrink-0">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Branches</h1>
           <p className="text-gray-600 mt-1">Manage school branches and campus locations</p>

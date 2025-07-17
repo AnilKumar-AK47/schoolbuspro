@@ -545,6 +545,7 @@ export type Database = {
           max_distance: number;
           annual_fee: number;
           organization_id: string;
+          class: string[] | null;
         }
         Insert: {
           id?: string;
@@ -552,6 +553,7 @@ export type Database = {
           max_distance: number;
           annual_fee: number;
           organization_id: string;
+          class?: string[] | null;
         }
         Update: {
           id?: string;
@@ -559,6 +561,7 @@ export type Database = {
           max_distance?: number;
           annual_fee?: number;
           organization_id?: string;
+          class?: string[] | null;
         }
         Relationships: [
           {

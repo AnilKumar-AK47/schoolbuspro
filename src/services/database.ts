@@ -576,6 +576,28 @@ export const feeSlabsService = {
     return (data || []).map(slab => toCamelCaseTyped<FeeSlab>(slab as object));
   },
 
+  async getByClass(className: string): Promise<FeeSlab[]> {
+    const userInfo = await getCurrentUser();
+
+    let query = supabase.from('fee_slabs').select('*');
+
+    // Organization-based filtering - all users see only their organization's data
+    if (userInfo?.profile?.organization_id) {
+      query = query.eq('organization_id', userInfo.profile.organization_id);
+    }
+
+    const { data, error } = await query;
+    if (error) throw error;
+
+    const allSlabs = (data || []).map(slab => toCamelCaseTyped<FeeSlab>(slab as object));
+
+    // Filter slabs that apply to the given class
+    return allSlabs.filter(slab =>
+      !slab.class || // If class is null, applies to all classes
+      slab.class.includes(className)
+    );
+  },
+
   async create(slab: Omit<FeeSlab, 'id'>): Promise<FeeSlab> {
     const userInfo = await getCurrentUser();
     if (userInfo?.profile?.role === 'admin') {

@@ -10,10 +10,15 @@ export async function getFeeSlabs(): Promise<FeeSlab[]> {
   return data as FeeSlab[];
 }
 
-export async function updateFeeSlab(id: string, annual_fee: number, min_distance: number, max_distance: number) {
+export async function updateFeeSlab(id: string, annual_fee: number, min_distance: number, max_distance: number, class_array?: string[] | null) {
+  const updateData: any = { annual_fee, min_distance, max_distance };
+  if (class_array !== undefined) {
+    updateData.class = class_array;
+  }
+
   const { data, error } = await supabase
     .from('fee_slabs')
-    .update({ annual_fee, min_distance, max_distance })
+    .update(updateData)
     .eq('id', id)
     .select();
   if (error) throw error;
