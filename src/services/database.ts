@@ -45,21 +45,40 @@ export const studentsService = {
       return [];
     }
 
-    let query = supabase.from('students').select('*');
+    // Supabase/PostgREST caps rows per request (commonly 1000). Fetch in batches.
+    const pageSize = 1000;
+    let offset = 0;
+    const allRows: unknown[] = [];
 
-    // Organization-based filtering - all users see only their organization's data
-    // Always filter by organization_id for all users including super_admin
-    query = query.eq('organization_id', userInfo.profile.organization_id);
+    // Keep fetching until a batch returns fewer than pageSize rows
+    // Use a stable order to avoid duplicates/missing rows across pages
+    // Prefer ordering by 'id' which is stable and indexed
+    // eslint-disable-next-line no-constant-condition
+    while (true) {
+      let query = supabase
+        .from('students')
+        .select('*')
+        .eq('organization_id', userInfo.profile.organization_id)
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
 
-    // Additional branch filtering for branch managers within the organization
-    if (userInfo.profile.role === 'branch_manager' && userInfo.profile.branch_id) {
-      query = query.eq('branch_id', userInfo.profile.branch_id);
+      // Additional branch filtering for branch managers within the organization
+      if (userInfo.profile.role === 'branch_manager' && userInfo.profile.branch_id) {
+        query = query.eq('branch_id', userInfo.profile.branch_id);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      const batch = data || [];
+      allRows.push(...batch);
+
+      if (batch.length < pageSize) break;
+      offset += pageSize;
     }
 
-    const { data, error } = await query;
-    if (error) throw error;
     // Add empty routeChangeHistory for each student since it's not stored in this table
-    return (data || []).map(student => ({
+    return allRows.map(student => ({
       ...toCamelCaseTyped<Student>(student as object),
       routeChangeHistory: [] // Route changes are stored in separate table
     }));
